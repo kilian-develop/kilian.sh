@@ -1,7 +1,12 @@
 "use client";
 
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import {
+  EditorContent,
+  useEditor,
+  type Editor,
+  type JSONContent,
+} from "@tiptap/react";
 import { contentExtensions } from "./extensions";
 import { Toolbar } from "./toolbar";
 
@@ -10,6 +15,15 @@ type RichEditorProps = {
   onChange: (json: JSONContent, html: string) => void;
   placeholder?: string;
 };
+
+/**
+ * The document as plain objects. ProseMirror builds node attrs with Object.create(null),
+ * and React passes such objects to a server action as opaque references the server
+ * cannot read, so they are copied through JSON first.
+ */
+function plainJson(editor: Editor): JSONContent {
+  return JSON.parse(JSON.stringify(editor.getJSON()));
+}
 
 export function RichEditor({
   value,
@@ -27,8 +41,8 @@ export function RichEditor({
       },
     },
     // Report the starting document too, so saving without edits keeps existing content.
-    onCreate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
-    onUpdate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
+    onCreate: ({ editor }) => onChange(plainJson(editor), editor.getHTML()),
+    onUpdate: ({ editor }) => onChange(plainJson(editor), editor.getHTML()),
   });
 
   if (!editor)

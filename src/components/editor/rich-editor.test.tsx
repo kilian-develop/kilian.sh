@@ -34,6 +34,37 @@ describe("RichEditor", () => {
     }
   });
 
+  it("reports plain objects, which a server action can receive as data", async () => {
+    // ProseMirror builds attrs with Object.create(null); React sends such objects to a
+    // server action as opaque references, so the server could not read attrs.src.
+    const onChange = vi.fn();
+    const withAttrs = {
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "제목" }],
+        },
+        { type: "image", attrs: { src: "https://x.test/a.png" } },
+      ],
+    };
+    render(<RichEditor value={withAttrs} onChange={onChange} />);
+    await screen.findByText("제목");
+    const json = onChange.mock.lastCall![0];
+    const nonPlain: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (value && typeof value === "object") {
+        const proto = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== Array.prototype)
+          nonPlain.push(path);
+        for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`);
+      }
+    };
+    walk(json, "doc");
+    expect(nonPlain).toEqual([]);
+  });
+
   it("reports JSON and HTML when formatting is applied", async () => {
     const onChange = vi.fn();
     render(<RichEditor value={doc} onChange={onChange} />);
