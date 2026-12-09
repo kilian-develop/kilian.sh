@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const updateTag = vi.fn();
+vi.mock("next/cache", () => ({ updateTag: (t: string) => updateTag(t) }));
+const createClient = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: () => createClient(),
+}));
+
+const { addComment, deleteComment } = await import("./actions");
+const { commentsTag } = await import("./cache-tags");
+
+const insert = vi.fn();
+const rpc = vi.fn();
+let user: { id: string } | null = { id: "u1" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  user = { id: "u1" };
+  insert.mockResolvedValue({ error: null });
+  rpc.mockResolvedValue({ error: null });
+  createClient.mockResolvedValue({
+    auth: { getUser: async () => ({ data: { user } }) },
+    from: () => ({ insert }),
+    rpc,
+  });
+});
+
+describe("addComment", () => {
+  it("saves a trimmed comment or reply and refreshes the page", async () => {
+    expect(
+      await addComment({ postId: "p1", parentId: null, body: "  질문  " }),
+    ).toEqual({});
+    expect(insert).toHaveBeenCalledWith({
+      post_id: "p1",
+      parent_id: null,
+      body: "질문",
+    });
+    await addComment({ postId: "p1", parentId: "c1", body: "답" });
+    expect(insert).toHaveBeenLastCalledWith({
+      post_id: "p1",
+      parent_id: "c1",
+      body: "답",
+    });
+    expect(updateTag).toHaveBeenCalledTimes(2);
+    expect(updateTag).toHaveBeenCalledWith(commentsTag("p1"));
+  });
+
+  it("asks to log in first", async () => {
+    user = null;
+    expect(
+      await addComment({ postId: "p1", parentId: null, body: "x" }),
+    ).toEqual({
+      error: "로그인한 뒤 댓글을 쓸 수 있습니다",
+    });
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank body before touching the database", async () => {
+    expect(
+      await addComment({ postId: "p1", parentId: null, body: "  " }),
+    ).toEqual({
+      error: "댓글 내용을 입력해 주세요",
+    });
+    expect(insert).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes on the database's reason for a reply it refuses, and hides other errors", async () => {
+    insert.mockResolvedValue({
+      error: { code: "23514", message: "답글에는 답글을 달 수 없습니다" },
+    });
+    expect(
+      await addComment({ postId: "p1", parentId: "r1", body: "x" }),
+    ).toEqual({
+      error: "답글에는 답글을 달 수 없습니다",
+    });
+    insert.mockResolvedValue({
+      error: {
+        code: "42501",
+        message: "new row violates row-level security policy",
+      },
+    });
+    expect(
+      await addComment({ postId: "p1", parentId: null, body: "x" }),
+    ).toEqual({
+      error: "댓글을 저장하지 못했습니다",
+    });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteComment", () => {
+  it("deletes through delete_comment and refreshes the post's comments", async () => {
+    expect(await deleteComment({ commentId: "c1", postId: "p1" })).toEqual({});
+    expect(rpc).toHaveBeenCalledWith("delete_comment", { comment_id: "c1" });
+    expect(updateTag).toHaveBeenCalledWith(commentsTag("p1"));
+  });
+
+  it("explains a refusal", async () => {
+    rpc.mockResolvedValue({
+      error: { code: "42501", message: "이 댓글을 지울 권한이 없습니다" },
+    });
+    expect(await deleteComment({ commentId: "c1", postId: "p1" })).toEqual({
+      error: "이 댓글을 지울 권한이 없습니다",
+    });
+    user = null;
+    expect(await deleteComment({ commentId: "c1", postId: "p1" })).toEqual({
+      error: "로그인이 필요합니다",
+    });
+  });
+});

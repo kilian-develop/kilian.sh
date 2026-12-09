@@ -1,47 +1,40 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { cacheTag } from "next/cache";
+import { createPublicClient } from "@/lib/supabase/public";
+import { commentsTag } from "./cache-tags";
 import { buildThread, type CommentThread } from "./thread";
 
-export type CommentViewer = { id: string; isAdmin: boolean };
-export type CommentThreadResult = CommentThread & {
-  viewer: CommentViewer | null;
-};
+const EMPTY: CommentThread = { comments: [], count: 0 };
 
 /**
- * A post's comments for this request, read with the visitor's session (never cached:
- * it changes with every comment and tells who may reply or delete).
+ * A post's comments, read anonymously and cached like the post itself so the page stays
+ * static; addComment/deleteComment expire the tag. Who is looking is decided in the browser.
+ * Never throws: a failed read (migration not applied yet) must not break the post.
  */
-export async function getCommentThread(
-  postId: string,
-): Promise<CommentThreadResult> {
-  const supabase = await createClient();
-  if (!supabase) return { comments: [], count: 0, viewer: null };
+export async function getCommentThread(postId: string): Promise<CommentThread> {
+  "use cache";
+  cacheTag(commentsTag(postId));
 
-  const [{ data: rows, error }, { data: auth }] = await Promise.all([
-    supabase
-      .from("comments")
-      .select("id, user_id, parent_id, body, deleted_at, created_at")
-      .eq("post_id", postId)
-      .order("created_at", { ascending: true }),
-    supabase.auth.getUser(),
-  ]);
-  if (error) throw new Error(`댓글을 불러오지 못했습니다: ${error.message}`);
+  const supabase = createPublicClient();
+  if (!supabase) return EMPTY;
 
-  const userIds = [...new Set((rows ?? []).map((r) => r.user_id))];
-  const [{ data: profiles }, isAdmin] = await Promise.all([
-    userIds.length
-      ? supabase
-          .from("profiles")
-          .select("id, display_name, avatar_url, role")
-          .in("id", userIds)
-      : Promise.resolve({ data: [] }),
-    auth.user
-      ? supabase.rpc("is_admin").then(({ data }) => data === true)
-      : Promise.resolve(false),
-  ]);
+  const { data: rows, error } = await supabase
+    .from("comments")
+    .select("id, user_id, parent_id, body, deleted_at, created_at")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true });
+  if (error || !rows) {
+    console.error(`댓글을 불러오지 못했습니다: ${error?.message}`);
+    return EMPTY;
+  }
 
-  return {
-    ...buildThread(rows ?? [], profiles ?? []),
-    viewer: auth.user ? { id: auth.user.id, isAdmin } : null,
-  };
+  const userIds = [...new Set(rows.map((r) => r.user_id))];
+  const { data: profiles } = userIds.length
+    ? await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url, role")
+        .in("id", userIds)
+    : { data: [] };
+
+  return buildThread(rows, profiles ?? []);
 }

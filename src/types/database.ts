@@ -68,8 +68,7 @@ export type Database = {
       >;
       comments: Table<
         Comment,
-        Pick<Comment, "post_id" | "body"> &
-          Partial<Pick<Comment, "parent_id">>
+        Pick<Comment, "post_id" | "body"> & Partial<Pick<Comment, "parent_id">>
       >;
     };
     Views: Record<never, never>;

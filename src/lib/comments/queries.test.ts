@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const createClient = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: () => createClient(),
+const cacheTag = vi.fn();
+vi.mock("next/cache", () => ({
+  cacheTag: (t: string) => cacheTag(t),
+  cacheLife: () => {},
+}));
+const createPublicClient = vi.fn();
+vi.mock("@/lib/supabase/public", () => ({
+  createPublicClient: () => createPublicClient(),
 }));
 
 const { getCommentThread } = await import("./queries");
+const { commentsTag } = await import("./cache-tags");
 
 const commentRows = [
   {
@@ -19,9 +25,10 @@ const commentRows = [
   },
 ];
 const calls: { table: string; method: string; args: unknown[] }[] = [];
+let commentsError: { message: string } | null = null;
 
-function fakeClient(user: { id: string } | null, isAdmin = false) {
-  const table = (name: string, data: unknown) => {
+function fakeClient() {
+  const table = (name: string, data: unknown, error: unknown = null) => {
     const b: Record<string, unknown> = {};
     for (const m of ["select", "eq", "in", "order"]) {
       b[m] = (...args: unknown[]) => {
@@ -29,15 +36,13 @@ function fakeClient(user: { id: string } | null, isAdmin = false) {
         return b;
       };
     }
-    b.then = (ok: (v: unknown) => unknown) => ok({ data, error: null });
+    b.then = (ok: (v: unknown) => unknown) => ok({ data, error });
     return b;
   };
   return {
-    auth: { getUser: async () => ({ data: { user } }) },
-    rpc: async () => ({ data: isAdmin, error: null }),
     from: (name: string) =>
       name === "comments"
-        ? table(name, commentRows)
+        ? table(name, commentsError ? null : commentRows, commentsError)
         : table(name, [
             { id: "u1", display_name: "독자", avatar_url: null, role: "user" },
           ]),
@@ -46,15 +51,17 @@ function fakeClient(user: { id: string } | null, isAdmin = false) {
 
 beforeEach(() => {
   calls.length = 0;
+  commentsError = null;
+  vi.clearAllMocks();
+  createPublicClient.mockReturnValue(fakeClient());
 });
 
 describe("getCommentThread", () => {
-  it("loads the post's comments with their authors, and nobody as viewer when logged out", async () => {
-    createClient.mockResolvedValue(fakeClient(null));
+  it("reads the post's comments with their authors, cached under the post's tag", async () => {
     const result = await getCommentThread("post-1");
-    expect(result.viewer).toBeNull();
     expect(result.count).toBe(1);
     expect(result.comments[0].author?.name).toBe("독자");
+    expect(cacheTag).toHaveBeenCalledWith(commentsTag("post-1"));
     expect(calls).toContainEqual({
       table: "comments",
       method: "eq",
@@ -67,20 +74,21 @@ describe("getCommentThread", () => {
     });
   });
 
-  it("reports the logged-in viewer and whether they are the admin", async () => {
-    createClient.mockResolvedValue(fakeClient({ id: "u9" }, true));
-    expect((await getCommentThread("post-1")).viewer).toEqual({
-      id: "u9",
-      isAdmin: true,
-    });
+  it("gives tags per post", () => {
+    expect(commentsTag("a")).not.toBe(commentsTag("b"));
   });
 
-  it("returns an empty thread without Supabase", async () => {
-    createClient.mockResolvedValue(null);
+  it("returns an empty thread without Supabase or when the read fails, so the post still renders", async () => {
+    createPublicClient.mockReturnValue(null);
     expect(await getCommentThread("post-1")).toEqual({
       comments: [],
       count: 0,
-      viewer: null,
+    });
+    createPublicClient.mockReturnValue(fakeClient());
+    commentsError = { message: "relation does not exist" };
+    expect(await getCommentThread("post-1")).toEqual({
+      comments: [],
+      count: 0,
     });
   });
 });
