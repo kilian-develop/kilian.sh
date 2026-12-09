@@ -1,0 +1,124 @@
+import type { JSONContent } from "@tiptap/core";
+import { generateHTML, generateJSON } from "@tiptap/html/server";
+import {
+  Marked,
+  type Tokens,
+  type TokenizerAndRendererExtension,
+} from "marked";
+import { contentExtensions } from "@/components/editor/extensions";
+
+export type MarkdownDoc = {
+  content: JSONContent;
+  html: string;
+  warnings: string[];
+};
+
+export const TABLE_WARNING = "표는 지원하지 않아 텍스트로 넣었습니다";
+export const HTML_WARNING = "HTML은 지원하지 않아 텍스트로 넣었습니다";
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Reads `^[note]` at the start of `src`: brackets may nest, `\x` is a literal x.
+ * Returns the raw match and the unescaped note text, or null.
+ */
+export function readMarginNote(
+  src: string,
+): { raw: string; text: string } | null {
+  if (!src.startsWith("^[")) return null;
+  let depth = 1;
+  let text = "";
+  for (let i = 2; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "\\" && i + 1 < src.length) {
+      text += src[++i];
+      continue;
+    }
+    if (ch === "\n") return null;
+    if (ch === "[") depth++;
+    if (ch === "]" && --depth === 0) return { raw: src.slice(0, i + 1), text };
+    text += ch;
+  }
+  return null;
+}
+
+const marginNote: TokenizerAndRendererExtension = {
+  name: "marginNote",
+  level: "inline",
+  start: (src) => {
+    const at = src.indexOf("^[");
+    return at === -1 ? undefined : at;
+  },
+  tokenizer(src) {
+    const note = readMarginNote(src);
+    return note
+      ? { type: "marginNote", raw: note.raw, text: note.text }
+      : undefined;
+  },
+  renderer: (token) =>
+    `<span data-footnote="" data-text="${escapeHtml(token.text)}"></span>`,
+};
+
+function codeInfo(info: string | undefined): {
+  language: string;
+  filename: string | null;
+} {
+  const language = info?.match(/^\S*/)?.[0] ?? "";
+  const filename = info?.match(/title=(?:"([^"]*)"|'([^']*)')/);
+  return {
+    language: language.startsWith("title=") ? "" : language,
+    filename: filename ? (filename[1] ?? filename[2]) : null,
+  };
+}
+
+/**
+ * Markdown (CommonMark + GFM) → the editor's document, plus the HTML the editor would
+ * save for it. Margin notes are `^[text]`; a code block's file name is `title="A.java"`
+ * in its info string. What the editor can't hold (tables, raw HTML) is kept as plain
+ * text and reported in `warnings`.
+ */
+export function markdownToDoc(markdown: string): MarkdownDoc {
+  const warnings = new Set<string>();
+  const marked = new Marked({
+    gfm: true,
+    extensions: [marginNote],
+    renderer: {
+      code({ text, lang }: Tokens.Code) {
+        const { language, filename } = codeInfo(lang);
+        const pre = filename ? ` data-filename="${escapeHtml(filename)}"` : "";
+        const cls = language ? ` class="language-${escapeHtml(language)}"` : "";
+        return `<pre${pre}><code${cls}>${escapeHtml(text)}</code></pre>`;
+      },
+      html({ text, block }: Tokens.HTML | Tokens.Tag) {
+        warnings.add(HTML_WARNING);
+        const escaped = escapeHtml(block ? text.trimEnd() : text);
+        return block ? `<p>${escaped}</p>` : escaped;
+      },
+      table(token: Tokens.Table) {
+        warnings.add(TABLE_WARNING);
+        const rows = [token.header, ...token.rows].map(
+          (cells) =>
+            `<p>${cells.map((c) => escapeHtml(c.text)).join(" | ")}</p>`,
+        );
+        return rows.join("");
+      },
+      checkbox({ checked }: Tokens.Checkbox) {
+        return checked ? "[x] " : "[ ] ";
+      },
+    },
+  });
+
+  const rendered = marked.parse(markdown, { async: false });
+  const content = generateJSON(rendered, contentExtensions);
+  return {
+    content,
+    html: generateHTML(content, contentExtensions),
+    warnings: [...warnings],
+  };
+}
