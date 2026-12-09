@@ -1,11 +1,8 @@
 "use client";
 
-import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import { CodeBlock } from "./code-block";
-import { Footnote } from "./footnote";
+import { contentExtensions } from "./extensions";
 import { Toolbar } from "./toolbar";
 
 type RichEditorProps = {
@@ -22,16 +19,7 @@ export function RichEditor({
   const editor = useEditor({
     // SSR-safe: render on the client only to avoid hydration mismatches.
     immediatelyRender: false,
-    extensions: [
-      StarterKit.configure({
-        codeBlock: false,
-        link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
-      }),
-      CodeBlock,
-      Footnote,
-      Image,
-      Placeholder.configure({ placeholder }),
-    ],
+    extensions: [...contentExtensions, Placeholder.configure({ placeholder })],
     content: value,
     editorProps: {
       attributes: {

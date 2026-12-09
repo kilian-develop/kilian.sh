@@ -1,0 +1,149 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { toExcerpt } from "@/lib/posts/excerpt";
+import {
+  aboutInputSchema,
+  postInputSchema,
+  type AboutInput,
+  type PostInput,
+} from "@/lib/posts/schema";
+import { canonicalizeTags } from "@/lib/posts/tags";
+import { ABOUT_SLUG } from "@/lib/site";
+import type { Database, Json } from "@/types/database";
+
+/**
+ * Saving rules shared by the admin Server Actions and the MCP server. No Next.js
+ * imports here: callers pass a Supabase client signed in as the admin, and refresh
+ * the cache themselves.
+ */
+export type BlogClient = SupabaseClient<Database>;
+
+export type SavePostResult =
+  { ok: true; slug: string; id: string } | { ok: false; error: string };
+export type SaveAboutResult = { ok: true } | { ok: false; error: string };
+
+const FAILED = "저장하지 못했습니다. 잠시 후 다시 시도하세요";
+
+function toErrorMessage(code: string | undefined): string {
+  if (code === "23505") return "이미 사용 중인 주소입니다";
+  if (code === "42501") return "글을 쓸 권한이 없습니다";
+  return FAILED;
+}
+
+export function firstIssue(error: { issues: { message: string }[] }): string {
+  return error.issues[0]?.message ?? "입력을 확인하세요";
+}
+
+/**
+ * Creates a post, or updates it when `id` is given.
+ * published_at is set the first time a post is published and kept on later saves.
+ */
+export async function savePostRow(
+  supabase: BlogClient,
+  input: PostInput,
+  id?: string,
+): Promise<SavePostResult> {
+  const parsed = postInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+
+  const { title, slug, content, contentHtml, status } = parsed.data;
+  // Reuse the spelling other posts already use, so one topic has one spelling.
+  const { data: tagRows } = await supabase.from("posts").select("tags");
+  const tags = canonicalizeTags(
+    parsed.data.tags,
+    (tagRows ?? []).flatMap((r) => r.tags),
+  );
+  const row = {
+    tags,
+    title,
+    slug,
+    content: content as Json,
+    content_html: contentHtml,
+    excerpt: toExcerpt(contentHtml),
+    status,
+  };
+  const now = new Date().toISOString();
+
+  const { data, error } = id
+    ? await supabase
+        .from("posts")
+        .update(row)
+        .eq("id", id)
+        .select("id")
+        .single()
+    : await supabase
+        .from("posts")
+        .insert({ ...row, published_at: status === "published" ? now : null })
+        .select("id")
+        .single();
+  if (error || !data) return { ok: false, error: toErrorMessage(error?.code) };
+
+  if (id && status === "published") {
+    // First publish of an existing draft: stamp published_at only if it was never set.
+    await supabase
+      .from("posts")
+      .update({ published_at: now })
+      .eq("id", id)
+      .is("published_at", null);
+  }
+
+  return { ok: true, slug, id: data.id };
+}
+
+/** Publishes an existing post; published_at is stamped only if it was never set. */
+export async function publishPostRow(
+  supabase: BlogClient,
+  id: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await supabase
+    .from("posts")
+    .update({ status: "published" })
+    .eq("id", id);
+  if (error) return { ok: false, error: toErrorMessage(error.code) };
+  await supabase
+    .from("posts")
+    .update({ published_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("published_at", null);
+  return { ok: true };
+}
+
+/** Creates or updates the About page (the published post with slug "about"). */
+export async function saveAboutRow(
+  supabase: BlogClient,
+  input: AboutInput,
+): Promise<SaveAboutResult> {
+  const parsed = aboutInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+
+  const { title, content, contentHtml } = parsed.data;
+  const row = {
+    title,
+    content: content as Json,
+    content_html: contentHtml,
+    excerpt: toExcerpt(contentHtml),
+    status: "published" as const,
+  };
+
+  const { data: existing, error: findError } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("slug", ABOUT_SLUG)
+    .maybeSingle();
+  if (findError) return { ok: false, error: FAILED };
+
+  const { error } = existing
+    ? await supabase.from("posts").update(row).eq("id", existing.id)
+    : await supabase.from("posts").insert({
+        ...row,
+        slug: ABOUT_SLUG,
+        tags: [],
+        published_at: new Date().toISOString(),
+      });
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "42501" ? "글을 쓸 권한이 없습니다" : FAILED,
+    };
+  }
+  return { ok: true };
+}

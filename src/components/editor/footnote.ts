@@ -1,6 +1,6 @@
-import { mergeAttributes, Node } from "@tiptap/react";
+import { mergeAttributes, Node } from "@tiptap/core";
 
-declare module "@tiptap/react" {
+declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     footnote: {
       /** Inserts a margin note with the given plain text at the cursor. */
