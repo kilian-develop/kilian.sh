@@ -11,7 +11,12 @@ import { common, createLowlight } from "lowlight";
 const lowlight = createLowlight(common);
 
 const CODE_BLOCK = /<pre\b[^>]*><code\b[^>]*>[\s\S]*?<\/code><\/pre>/g;
-const FOOTNOTE = /<span\b([^>]*\bdata-footnote\b[^>]*)><\/span>/g;
+// Attribute values may contain ">" (the serializer only escapes & and "), so skip quoted runs.
+const ATTRS = '(?:[^>"]|"[^"]*")*';
+const FOOTNOTE = new RegExp(
+  `<span\\b(${ATTRS}\\bdata-footnote\\b${ATTRS})><\\/span>`,
+  "g",
+);
 const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
 
@@ -26,6 +31,11 @@ type Hast = {
 function attr(attrs: string, name: string): string | null {
   const match = attrs.match(new RegExp(`\\b${name}="([^"]*)"`));
   return match ? match[1] : null;
+}
+
+/** A note's text as safe HTML: decoded from the attribute, then escaped once. */
+function noteText(attrs: string): string {
+  return escapeText(decodeText(attr(attrs, "data-text") ?? ""));
 }
 
 function escapeText(text: string): string {
@@ -137,7 +147,7 @@ export function renderPostHtml(html: string): string {
         const notes: string[] = [];
         const paragraph = block.replace(FOOTNOTE, (_, attrs: string) => {
           n++;
-          notes.push(`<p><b>${n}</b>${attr(attrs, "data-text") ?? ""}</p>`);
+          notes.push(`<p><b>${n}</b>${noteText(attrs)}</p>`);
           return `<sup class="fn-ref">${n}</sup>`;
         });
         return `<div class="sidenote-row">${paragraph}<aside class="sidenotes">${notes.join("")}</aside></div>`;
@@ -145,7 +155,7 @@ export function renderPostHtml(html: string): string {
 
       return block.replace(FOOTNOTE, (_, attrs: string) => {
         n++;
-        return `<sup class="fn-ref">${n}</sup><span class="sidenote-inline"><b>${n}</b>${attr(attrs, "data-text") ?? ""}</span>`;
+        return `<sup class="fn-ref">${n}</sup><span class="sidenote-inline"><b>${n}</b>${noteText(attrs)}</span>`;
       });
     })
     .join("");

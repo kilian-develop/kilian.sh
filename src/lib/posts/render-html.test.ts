@@ -104,3 +104,20 @@ describe("renderPostHtml — passthrough", () => {
     expect(renderPostHtml(html)).toBe(html);
   });
 });
+
+describe("renderPostHtml margin note text", () => {
+  it("shows < in a note as text, not markup", () => {
+    const html = renderPostHtml(
+      '<p>a<span data-footnote="" data-text="List<String> &amp; x"></span></p>',
+    );
+    expect(html).toContain("List&lt;String&gt; &amp; x");
+    expect(html).not.toContain("<String>");
+  });
+
+  it("keeps block boundaries when a note contains <", () => {
+    const html = renderPostHtml(
+      '<p>a<span data-footnote="" data-text="List<String>"></span></p><p>b<span data-footnote="" data-text="two"></span></p>',
+    );
+    expect(html.match(/class="sidenote-row"/g)).toHaveLength(2);
+  });
+});
