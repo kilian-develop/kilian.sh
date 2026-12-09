@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/theme-toggle", () => ({ ThemeToggle: () => null }));
+vi.mock("@/components/account/account-menu", () => ({
+  AccountMenu: () => <a href="/login">로그인</a>,
+}));
 const { SiteHeader } = await import("./site-header");
 
 describe("SiteHeader", () => {
@@ -13,5 +16,6 @@ describe("SiteHeader", () => {
     expect(href("글 목록")).toBe("/archive");
     expect(href("검색")).toBe("/search");
     expect(href("소개")).toBe("/about");
+    expect(href("로그인")).toBe("/login");
   });
 });
