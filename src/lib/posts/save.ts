@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toExcerpt } from "@/lib/posts/excerpt";
+import { addImageSizes } from "@/lib/posts/image-size";
+import { getSupabaseEnv } from "@/lib/supabase/env";
 import {
   aboutInputSchema,
   postInputSchema,
@@ -8,6 +10,7 @@ import {
 } from "@/lib/posts/schema";
 import { canonicalizeTags } from "@/lib/posts/tags";
 import { ABOUT_SLUG } from "@/lib/site";
+import type { JSONContent } from "@tiptap/core";
 import type { Database, Json } from "@/types/database";
 
 /**
@@ -29,6 +32,19 @@ function toErrorMessage(code: string | undefined): string {
   return FAILED;
 }
 
+/** Adds width/height to images in the project's own storage (see addImageSizes). */
+async function sizedBody(content: unknown, contentHtml: string) {
+  const env = getSupabaseEnv();
+  if (!env || !/<img\b/.test(contentHtml)) {
+    return { content: content as Json, contentHtml };
+  }
+  const { html, json } = await addImageSizes(
+    { html: contentHtml, json: content as JSONContent },
+    { storageOrigin: new URL(env.url).origin },
+  );
+  return { content: json as Json, contentHtml: html };
+}
+
 export function firstIssue(error: { issues: { message: string }[] }): string {
   return error.issues[0]?.message ?? "입력을 확인하세요";
 }
@@ -45,7 +61,11 @@ export async function savePostRow(
   const parsed = postInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
 
-  const { title, slug, content, contentHtml, status } = parsed.data;
+  const { title, slug, status } = parsed.data;
+  const { content, contentHtml } = await sizedBody(
+    parsed.data.content,
+    parsed.data.contentHtml,
+  );
   // Reuse the spelling other posts already use, so one topic has one spelling.
   const { data: tagRows } = await supabase.from("posts").select("tags");
   const tags = canonicalizeTags(
@@ -167,7 +187,11 @@ export async function saveAboutRow(
   const parsed = aboutInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
 
-  const { title, content, contentHtml } = parsed.data;
+  const { title } = parsed.data;
+  const { content, contentHtml } = await sizedBody(
+    parsed.data.content,
+    parsed.data.contentHtml,
+  );
   const row = {
     title,
     content: content as Json,

@@ -5,6 +5,7 @@ import { common, createLowlight } from "lowlight";
  *   - footnotes  → numbered sidenotes (shown under top-level paragraphs)
  *   - code       → figure with line numbers, syntax spans, caption and copy button
  *   - h2, h3     → ids from their text, for the table of contents
+ *   - img        → loading="lazy", decoding="async"
  * The input is Tiptap output: well-formed, no nested <p>, code text entity-escaped.
  * That is what makes the regex-based scanning below safe.
  */
@@ -189,6 +190,18 @@ export function postToc(html: string): TocItem[] {
   );
 }
 
+const IMG_TAG = new RegExp(`<img\\b(${ATTRS})>`, "g");
+
+/** Body images load when scrolled near and decode off the main thread. */
+function lazyImages(block: string): string {
+  return block.replace(IMG_TAG, (_, attrs: string) => {
+    let extra = "";
+    if (!/\bloading="/.test(attrs)) extra += ' loading="lazy"';
+    if (!/\bdecoding="/.test(attrs)) extra += ' decoding="async"';
+    return `<img${attrs}${extra}>`;
+  });
+}
+
 export function renderPostHtml(html: string): string {
   let n = 0;
   const blocks = topLevelBlocks(html);
@@ -200,6 +213,7 @@ export function renderPostHtml(html: string): string {
       if (anchor)
         block = block.replace(/^<h[23]/, (h) => `${h} id="${anchor.id}"`);
       if (tag === "pre") return renderCode(block);
+      if (block.includes("<img")) block = lazyImages(block);
       // Code nested in lists or quotes gets the same figure.
       if (block.includes("<pre")) block = block.replace(CODE_BLOCK, renderCode);
       if (!block.includes("data-footnote")) return block;
