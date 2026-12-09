@@ -37,6 +37,19 @@ export const postInputSchema = z.object({
     )
     .max(10, "태그는 10개까지 붙일 수 있습니다")
     .default([]),
+  /** undefined keeps the current series; null or a blank name takes the post out of it. */
+  series: z
+    .string()
+    .trim()
+    .max(60, "시리즈 이름은 60자 이하여야 합니다")
+    .nullish()
+    .transform((name) => (name === undefined ? undefined : name || null)),
+  seriesOrder: z
+    .number({ message: "시리즈 순서는 1~999 사이의 정수여야 합니다" })
+    .int("시리즈 순서는 1~999 사이의 정수여야 합니다")
+    .min(1, "시리즈 순서는 1~999 사이의 정수여야 합니다")
+    .max(999, "시리즈 순서는 1~999 사이의 정수여야 합니다")
+    .nullish(),
 });
 
 /** What the form sends: tags may be omitted. */

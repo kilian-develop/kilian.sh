@@ -34,6 +34,8 @@ function post(extra: Partial<Post> = {}): Post {
     status: "draft",
     published_at: null,
     tags: ["Redis"],
+    series: null,
+    series_order: null,
     created_at: "2026-12-01T00:00:00Z",
     updated_at: "2026-12-01T00:00:00Z",
     ...extra,

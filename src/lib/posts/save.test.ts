@@ -49,6 +49,55 @@ describe("savePostRow", () => {
   });
 });
 
+describe("series on save", () => {
+  it("sets a series name and order, trimmed", async () => {
+    const db = fakePostsDb();
+    await savePostRow(asClient(db.client), {
+      ...input,
+      series: "  동시성 제어 ",
+      seriesOrder: 2,
+    });
+    expect(db.rows[0]).toMatchObject({
+      series: "동시성 제어",
+      series_order: 2,
+    });
+  });
+
+  it("keeps the series when the caller leaves it out, and clears it with an empty name", async () => {
+    const db = fakePostsDb([
+      { id: "a", slug: "첫-글", series: "S", series_order: 1 },
+    ]);
+    await savePostRow(asClient(db.client), input, "a");
+    expect(db.rows[0]).toMatchObject({ series: "S", series_order: 1 });
+    await savePostRow(
+      asClient(db.client),
+      { ...input, series: " ", seriesOrder: null },
+      "a",
+    );
+    expect(db.rows[0]).toMatchObject({ series: null, series_order: null });
+  });
+
+  it("rejects an order outside 1-999 and a name over 60 characters", async () => {
+    const db = fakePostsDb();
+    expect(
+      await savePostRow(asClient(db.client), {
+        ...input,
+        series: "S",
+        seriesOrder: 0,
+      }),
+    ).toEqual({
+      ok: false,
+      error: "시리즈 순서는 1~999 사이의 정수여야 합니다",
+    });
+    expect(
+      await savePostRow(asClient(db.client), {
+        ...input,
+        series: "가".repeat(61),
+      }),
+    ).toEqual({ ok: false, error: "시리즈 이름은 60자 이하여야 합니다" });
+  });
+});
+
 describe("publishPostRow", () => {
   it("publishes a draft and stamps published_at once", async () => {
     const db = fakePostsDb([{ id: "a", slug: "a", status: "draft" }]);

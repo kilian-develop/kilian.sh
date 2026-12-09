@@ -22,6 +22,8 @@ export type PostFormInitial = {
   content: JSONContent;
   contentHtml: string;
   status: PostStatus;
+  series: string | null;
+  seriesOrder: number | null;
 };
 
 export function PostForm({ initial }: { initial?: PostFormInitial }) {
@@ -30,6 +32,10 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [tags, setTags] = useState(initial?.tags.join(", ") ?? "");
+  const [series, setSeries] = useState(initial?.series ?? "");
+  const [seriesOrder, setSeriesOrder] = useState(
+    initial?.seriesOrder ? String(initial.seriesOrder) : "",
+  );
   // An existing post keeps its address unless it is edited by hand (links to it may exist).
   const slugEdited = useRef(Boolean(initial));
   // Set after the first successful save, so later saves update the same post instead of inserting.
@@ -55,6 +61,8 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
           contentHtml: body.current.html,
           status,
           tags: parseTagInput(tags),
+          series: series.trim() || null,
+          seriesOrder: seriesOrder.trim() ? Number(seriesOrder) : null,
         },
         postId.current,
       );
@@ -108,6 +116,33 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
         />
         <p id="tags-help" className="text-muted-foreground text-xs">
           쉼표로 구분, 최대 10개. 첫 번째 태그가 이전/다음 글의 기준이 됩니다.
+        </p>
+      </div>
+      <div className="grid grid-cols-[1fr_7rem] gap-x-3 gap-y-2">
+        <Label htmlFor="series">시리즈</Label>
+        <Label htmlFor="series-order">순서</Label>
+        <Input
+          id="series"
+          value={series}
+          placeholder="동시성 제어"
+          aria-describedby="series-help"
+          onChange={(e) => setSeries(e.target.value)}
+        />
+        <Input
+          id="series-order"
+          type="number"
+          min={1}
+          max={999}
+          inputMode="numeric"
+          value={seriesOrder}
+          onChange={(e) => setSeriesOrder(e.target.value)}
+        />
+        <p
+          id="series-help"
+          className="text-muted-foreground col-span-2 text-xs"
+        >
+          같은 이름의 글끼리 시리즈로 묶입니다. 순서를 비우면 발행 순서를
+          따릅니다.
         </p>
       </div>
       <RichEditor

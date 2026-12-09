@@ -29,6 +29,8 @@ export function fakePostsDb(initial: Partial<Row>[] = []) {
       status: r.status ?? "draft",
       published_at: r.published_at ?? null,
       tags: r.tags ?? [],
+      series: r.series ?? null,
+      series_order: r.series_order ?? null,
       created_at: r.created_at ?? "2025-01-01T00:00:00Z",
       updated_at: r.updated_at ?? "2025-01-01T00:00:00Z",
     } as Row;

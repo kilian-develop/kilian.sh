@@ -39,6 +39,8 @@ export default async function EditPostPage({
           content: post.content as JSONContent,
           contentHtml: post.content_html,
           status: post.status,
+          series: post.series,
+          seriesOrder: post.series_order,
         }}
       />
       <PostDangerZone id={post.id} title={post.title} status={post.status} />

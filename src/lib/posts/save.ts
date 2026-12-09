@@ -60,6 +60,11 @@ export async function savePostRow(
     content_html: contentHtml,
     excerpt: toExcerpt(contentHtml),
     status,
+    // Left out by the caller: keep what the post has.
+    ...(parsed.data.series !== undefined && { series: parsed.data.series }),
+    ...(parsed.data.seriesOrder !== undefined && {
+      series_order: parsed.data.seriesOrder,
+    }),
   };
   const now = new Date().toISOString();
 

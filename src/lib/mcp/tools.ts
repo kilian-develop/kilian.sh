@@ -33,6 +33,9 @@ type PostChanges = {
   title?: string;
   markdown?: string;
   tags?: string[];
+  /** undefined keeps the post's series; null or "" takes it out. */
+  series?: string | null;
+  seriesOrder?: number | null;
 };
 
 const fail = (error: string): ToolResult => ({ ok: false, error });
@@ -68,7 +71,7 @@ export function createBlogTools({
 
   async function updatePost(
     expected: "draft" | "published",
-    { slug, title, markdown, tags }: PostChanges,
+    { slug, title, markdown, tags, series, seriesOrder }: PostChanges,
   ): Promise<ToolResult> {
     const post = await findPost(slug);
     if (!post) return notFound(slug);
@@ -91,6 +94,8 @@ export function createBlogTools({
         contentHtml: converted?.html ?? post.content_html,
         status: post.status,
         tags: tags ?? post.tags,
+        series,
+        seriesOrder,
       },
       post.id,
     );
@@ -159,6 +164,8 @@ export function createBlogTools({
         title: post.title,
         status: post.status,
         tags: post.tags,
+        series: post.series,
+        series_order: post.series_order,
         published_at: post.published_at,
         url: postUrl(post.slug),
         markdown,
@@ -172,12 +179,16 @@ export function createBlogTools({
       tags = [],
       slug,
       publish = false,
+      series,
+      seriesOrder,
     }: {
       title: string;
       markdown: string;
       tags?: string[];
       slug?: string;
       publish?: boolean;
+      series?: string | null;
+      seriesOrder?: number | null;
     }): Promise<ToolResult> {
       const finalSlug = slug?.trim() || slugify(title);
       if (!finalSlug)
@@ -192,6 +203,8 @@ export function createBlogTools({
         contentHtml: html,
         status: publish ? "published" : "draft",
         tags,
+        series,
+        seriesOrder,
       });
       if (!result.ok) return fail(result.error);
       if (publish) await refreshSite(warnings);

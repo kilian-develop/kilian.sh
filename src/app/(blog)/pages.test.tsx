@@ -12,6 +12,11 @@ const notFound = vi.fn(() => {
 });
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/components/post/series-nav", () => ({
+  SeriesNav: ({ name, current }: { name: string; current: string }) => (
+    <div data-testid="series" data-name={name} data-current={current} />
+  ),
+}));
 // The comments section is an async server component with its own tests.
 vi.mock("@/components/comments/comments-section", () => ({
   CommentsSection: ({ postId }: { postId: string }) => (
@@ -51,6 +56,8 @@ function full(s: PostSummary): Post {
     content_html: "<p>본문</p>",
     cover_image: null,
     status: "published",
+    series: null,
+    series_order: null,
     created_at: s.published_at!,
     updated_at: s.published_at!,
   };
@@ -118,6 +125,23 @@ describe("post page", () => {
       "/posts/n3",
     );
     expect(screen.queryByText("Spring의 이전 글")).toBeNull();
+  });
+
+  it("shows the series box only for a post in a series", async () => {
+    getPublishedPosts.mockResolvedValue(ok([n1]));
+    getPublishedPost.mockResolvedValue(full(n1));
+    const { unmount } = render(
+      await PostPage({ params: params({ slug: "n1" }) }),
+    );
+    expect(screen.queryByTestId("series")).toBeNull();
+    unmount();
+    getPublishedPost.mockResolvedValue({ ...full(n1), series: "동시성 제어" });
+    render(await PostPage({ params: params({ slug: "n1" }) }));
+    expect(screen.getByTestId("series")).toHaveAttribute(
+      "data-name",
+      "동시성 제어",
+    );
+    expect(screen.getByTestId("series")).toHaveAttribute("data-current", "n1");
   });
 
   it("puts the post's comments under it", async () => {

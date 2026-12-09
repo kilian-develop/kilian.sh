@@ -93,6 +93,24 @@ describe("PostForm", () => {
     );
   });
 
+  it("sends the series name and order, or clears them when left empty", async () => {
+    savePost.mockResolvedValue({ ok: true, slug: "hello", id: "1" });
+    render(<PostForm />);
+    await userEvent.type(screen.getByLabelText("제목"), "Hello");
+    await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+    expect(savePost).toHaveBeenLastCalledWith(
+      expect.objectContaining({ series: null, seriesOrder: null }),
+      undefined,
+    );
+    await userEvent.type(screen.getByLabelText("시리즈"), "동시성 제어");
+    await userEvent.type(screen.getByLabelText("순서"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+    expect(savePost).toHaveBeenLastCalledWith(
+      expect.objectContaining({ series: "동시성 제어", seriesOrder: 2 }),
+      "1",
+    );
+  });
+
   describe("editing an existing post", () => {
     const initial = {
       id: "p1",
@@ -107,6 +125,8 @@ describe("PostForm", () => {
       },
       contentHtml: "<p>본문</p>",
       status: "published" as const,
+      series: "캐시",
+      seriesOrder: 3,
     };
 
     it("starts from the post's title, address and tags, and keeps the address in sync no more", async () => {
@@ -114,6 +134,8 @@ describe("PostForm", () => {
       expect(screen.getByLabelText("제목")).toHaveValue("기존 글");
       expect(screen.getByLabelText("주소")).toHaveValue("기존-글");
       expect(screen.getByLabelText("태그")).toHaveValue("Spring, Redis");
+      expect(screen.getByLabelText("시리즈")).toHaveValue("캐시");
+      expect(screen.getByLabelText("순서")).toHaveValue(3);
       await userEvent.type(screen.getByLabelText("제목"), "!");
       expect(screen.getByLabelText("주소")).toHaveValue("기존-글");
     });

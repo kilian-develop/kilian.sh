@@ -124,6 +124,21 @@ const tags = z
   .max(10)
   .describe("태그(최대 10개)");
 
+const series = z
+  .string()
+  .max(60)
+  .nullable()
+  .describe(
+    "시리즈 이름. 같은 이름의 글끼리 묶입니다. null이나 빈 문자열이면 시리즈에서 뺍니다. 생략하면 그대로 둡니다.",
+  );
+const seriesOrder = z
+  .number()
+  .int()
+  .min(1)
+  .max(999)
+  .nullable()
+  .describe("시리즈 안 순서(1부터). 비우면 발행 순서를 따릅니다.");
+
 const server = new McpServer({ name: "kilian-blog", version: "1.0.0" });
 
 server.registerTool(
@@ -166,6 +181,8 @@ server.registerTool(
       tags: tags.optional(),
       slug: slug.optional(),
       publish: z.boolean().optional(),
+      series: series.optional(),
+      seriesOrder: seriesOrder.optional(),
     },
   },
   (args) => run((t) => t.create_post(args)),
@@ -181,6 +198,8 @@ const updateShape = {
       "주면 본문 전체를 바꿉니다. get_post로 읽은 본문을 고쳐서 전체를 보내세요.",
     ),
   tags: tags.optional(),
+  series: series.optional(),
+  seriesOrder: seriesOrder.optional(),
 };
 
 server.registerTool(
