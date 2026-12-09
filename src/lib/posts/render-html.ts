@@ -1,0 +1,143 @@
+import { common, createLowlight } from "lowlight";
+
+/*
+ * Post-processes the HTML the Tiptap editor saved, at render time:
+ *   - footnotes  → numbered sidenotes (margin column next to top-level paragraphs)
+ *   - code       → figure with line numbers, syntax spans, caption and copy button
+ * The input is Tiptap output: well-formed, no nested <p>, code text entity-escaped.
+ * That is what makes the regex-based scanning below safe.
+ */
+
+const lowlight = createLowlight(common);
+
+const FOOTNOTE = /<span\b([^>]*\bdata-footnote\b[^>]*)><\/span>/g;
+const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
+const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
+
+type Hast = {
+  type: string;
+  value?: string;
+  tagName?: string;
+  properties?: { className?: string[] };
+  children?: Hast[];
+};
+
+function attr(attrs: string, name: string): string | null {
+  const match = attrs.match(new RegExp(`\\b${name}="([^"]*)"`));
+  return match ? match[1] : null;
+}
+
+function escapeText(text: string): string {
+  return text.replace(/[&<>]/g, (c) =>
+    c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;",
+  );
+}
+
+function decodeText(html: string): string {
+  return html
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function hastToHtml(node: Hast): string {
+  if (node.type === "text") return escapeText(node.value ?? "");
+  const inner = (node.children ?? []).map(hastToHtml).join("");
+  if (node.type !== "element") return inner;
+  const cls = node.properties?.className?.join(" ");
+  return `<${node.tagName}${cls ? ` class="${cls}"` : ""}>${inner}</${node.tagName}>`;
+}
+
+/** Splits HTML into its top-level elements (and any text between them). */
+function topLevelBlocks(html: string): { html: string; tag: string | null }[] {
+  const blocks: { html: string; tag: string | null }[] = [];
+  let depth = 0;
+  let start = 0;
+  let tag: string | null = null;
+  for (const m of html.matchAll(TAG)) {
+    const [whole, closing, name, selfClosing] = m;
+    const index = m.index ?? 0;
+    const lower = name.toLowerCase();
+    if (closing) {
+      depth--;
+      if (depth === 0) {
+        blocks.push({ html: html.slice(start, index + whole.length), tag });
+        start = index + whole.length;
+      }
+    } else if (VOID.has(lower) || selfClosing) {
+      if (depth === 0) {
+        if (index > start)
+          blocks.push({ html: html.slice(start, index), tag: null });
+        blocks.push({ html: whole, tag: lower });
+        start = index + whole.length;
+      }
+    } else {
+      if (depth === 0) {
+        if (index > start)
+          blocks.push({ html: html.slice(start, index), tag: null });
+        start = index;
+        tag = lower;
+      }
+      depth++;
+    }
+  }
+  if (start < html.length) blocks.push({ html: html.slice(start), tag: null });
+  return blocks;
+}
+
+function renderCode(block: string): string {
+  const match = block.match(
+    /^<pre\b([^>]*)><code\b([^>]*)>([\s\S]*)<\/code><\/pre>$/,
+  );
+  if (!match) return block;
+  const [, preAttrs, codeAttrs, escaped] = match;
+  const language =
+    attr(codeAttrs, "class")?.match(/language-([\w+-]+)/)?.[1] ?? null;
+  const filename = attr(preAttrs, "data-filename");
+  const text = decodeText(escaped);
+
+  const body =
+    language && lowlight.registered(language)
+      ? hastToHtml(lowlight.highlight(language, text) as Hast)
+      : escaped;
+  const lineCount = text.replace(/\n$/, "").split("\n").length;
+  const gutter = Array.from({ length: lineCount }, (_, i) => i + 1).join("\n");
+  const label = filename ?? language ?? "";
+
+  return (
+    '<figure class="code">' +
+    '<div class="code-scroll">' +
+    `<span class="gutter" aria-hidden="true">${gutter}</span>` +
+    `<pre><code${codeAttrs}>${body}</code></pre>` +
+    "</div>" +
+    `<figcaption><span>${label}</span><button type="button" data-copy="">복사하기</button></figcaption>` +
+    "</figure>"
+  );
+}
+
+export function renderPostHtml(html: string): string {
+  let n = 0;
+  return topLevelBlocks(html)
+    .map(({ html: block, tag }) => {
+      if (tag === "pre") return renderCode(block);
+      if (!block.includes("data-footnote")) return block;
+
+      if (tag === "p") {
+        const notes: string[] = [];
+        const paragraph = block.replace(FOOTNOTE, (_, attrs: string) => {
+          n++;
+          notes.push(`<p><b>${n}</b>${attr(attrs, "data-text") ?? ""}</p>`);
+          return `<sup class="fn-ref">${n}</sup>`;
+        });
+        return `<div class="sidenote-row">${paragraph}<aside class="sidenotes">${notes.join("")}</aside></div>`;
+      }
+
+      return block.replace(FOOTNOTE, (_, attrs: string) => {
+        n++;
+        return `<sup class="fn-ref">${n}</sup><span class="sidenote-inline"><b>${n}</b>${attr(attrs, "data-text") ?? ""}</span>`;
+      });
+    })
+    .join("");
+}

@@ -156,27 +156,201 @@
   outline: 2px solid var(--ring);
 }
 
-/* lowlight (highlight.js classes) — used in the editor and rendered posts */
-.prose pre code .hljs-comment,
-.prose pre code .hljs-quote {
-  color: #8b949e;
+/* ─── Post body (mockup 12) ───────────────────────────────── */
+.post-body {
+  max-width: 640px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.85;
+  color: var(--ink);
+  overflow-wrap: break-word;
 }
-.prose pre code .hljs-keyword,
-.prose pre code .hljs-selector-tag,
-.prose pre code .hljs-built_in {
-  color: #ff7b72;
+.post-body > * + * {
+  margin-top: 28px;
 }
-.prose pre code .hljs-string,
-.prose pre code .hljs-attr {
-  color: #a5d6ff;
+.post-body h2 {
+  margin-top: 64px;
+  font-size: 24px;
+  line-height: 1.4;
+  font-weight: 700;
 }
-.prose pre code .hljs-number,
-.prose pre code .hljs-literal {
-  color: #79c0ff;
+.post-body h3 {
+  margin-top: 48px;
+  font-size: 20px;
+  line-height: 1.45;
+  font-weight: 700;
 }
-.prose pre code .hljs-title,
-.prose pre code .hljs-function {
-  color: #d2a8ff;
+.post-body h2 + *,
+.post-body h3 + * {
+  margin-top: 16px;
+}
+.post-body strong {
+  font-weight: 700;
+}
+.post-body ul,
+.post-body ol {
+  padding-left: 1.4em;
+}
+.post-body ul {
+  list-style: disc;
+}
+.post-body ol {
+  list-style: decimal;
+}
+.post-body li + li {
+  margin-top: 8px;
+}
+.post-body blockquote {
+  padding-left: 20px;
+  border-left: 2px solid var(--rule-strong);
+  color: var(--ink-2);
+}
+.post-body img {
+  max-width: 100%;
+  height: auto;
+}
+.post-body hr {
+  border: 0;
+  text-align: center;
+}
+.post-body hr::after {
+  content: "* * *";
+  letter-spacing: 1em;
+  color: var(--ink-3);
+}
+.post-body :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0 4px;
+  background: var(--code-hl);
+}
+
+/* Code blocks: no box, rules above and below, line numbers, near-monochrome */
+.post-body figure.code {
+  margin-top: 36px;
+  margin-bottom: 36px;
+  padding: 24px 0 16px;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.post-body .code-scroll {
+  display: flex;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.post-body .gutter {
+  flex: none;
+  min-width: 22px;
+  margin-right: 18px;
+  text-align: right;
+  white-space: pre;
+  color: var(--ink-3);
+  user-select: none;
+}
+.post-body figure.code pre {
+  margin: 0;
+  white-space: pre;
+  font: inherit;
+}
+.post-body figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-3);
+}
+.post-body figcaption button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-style: normal;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.post-body .hljs-keyword,
+.post-body .hljs-built_in,
+.post-body .hljs-selector-tag {
+  font-weight: 600;
+}
+.post-body .hljs-comment,
+.post-body .hljs-quote {
+  font-style: italic;
+  color: var(--ink-3);
+}
+.post-body .hljs-string {
+  color: var(--ink-2);
+}
+/* Editor: Tiptap renders <pre> directly, without the figure */
+.tiptap.post-body pre {
+  padding: 16px 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.9;
+  overflow-x: auto;
+}
+
+/* Sidenotes: a margin column on wide screens, under the paragraph on narrow ones */
+.post-body .fn-ref {
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: 1px;
+}
+.post-body .sidenotes,
+.post-body .sidenote-inline {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.post-body .sidenotes b,
+.post-body .sidenote-inline b {
+  margin-right: 6px;
+  font-family: var(--font-serif);
+  color: var(--ink);
+}
+.post-body .sidenotes {
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+}
+.post-body .sidenotes p + p {
+  margin-top: 8px;
+}
+.post-body .sidenote-inline {
+  display: block;
+  margin: 6px 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+}
+@media (min-width: 1024px) {
+  .post-body {
+    max-width: 908px; /* 640 text + 48 gap + 220 notes */
+  }
+  .post-body > :not(.sidenote-row) {
+    max-width: 640px;
+  }
+  .post-body .sidenote-row {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) 220px;
+    column-gap: 48px;
+    align-items: start;
+  }
+  .post-body .sidenotes {
+    margin-top: 6px;
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 
 /* Footnote marker inside the editor (the saved HTML has an empty span) */
