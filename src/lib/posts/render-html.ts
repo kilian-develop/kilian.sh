@@ -10,15 +10,25 @@ import { common, createLowlight } from "lowlight";
 
 const lowlight = createLowlight(common);
 
-const CODE_BLOCK = /<pre\b[^>]*><code\b[^>]*>[\s\S]*?<\/code><\/pre>/g;
-// Attribute values may contain ">" (the serializer only escapes & and "), so skip quoted runs.
+// Attribute values may contain "<" and ">" (the serializer only escapes & and "),
+// so every tag pattern skips quoted runs.
 const ATTRS = '(?:[^>"]|"[^"]*")*';
+const CODE_BLOCK = new RegExp(
+  `<pre\\b${ATTRS}><code\\b${ATTRS}>[\\s\\S]*?<\\/code><\\/pre>`,
+  "g",
+);
+const CODE_PARTS = new RegExp(
+  `^<pre\\b(${ATTRS})><code\\b(${ATTRS})>([\\s\\S]*)<\\/code><\\/pre>$`,
+);
 const FOOTNOTE = new RegExp(
   `<span\\b(${ATTRS}\\bdata-footnote\\b${ATTRS})><\\/span>`,
   "g",
 );
 const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
-const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
+const TAG = new RegExp(
+  `<(\\/?)([a-zA-Z][a-zA-Z0-9]*)\\b(?:[^>"/]|"[^"]*"|\\/(?!>))*(\\/?)>`,
+  "g",
+);
 
 type Hast = {
   type: string;
@@ -104,9 +114,7 @@ function topLevelBlocks(html: string): { html: string; tag: string | null }[] {
 }
 
 function renderCode(block: string): string {
-  const match = block.match(
-    /^<pre\b([^>]*)><code\b([^>]*)>([\s\S]*)<\/code><\/pre>$/,
-  );
+  const match = block.match(CODE_PARTS);
   if (!match) return block;
   const [, preAttrs, codeAttrs, escaped] = match;
   const language =
@@ -120,7 +128,7 @@ function renderCode(block: string): string {
       : escaped;
   const lineCount = text.replace(/\n$/, "").split("\n").length;
   const gutter = Array.from({ length: lineCount }, (_, i) => i + 1).join("\n");
-  const label = filename ?? language ?? "";
+  const label = escapeText(decodeText(filename ?? language ?? ""));
 
   return (
     '<figure class="code">' +
