@@ -18,6 +18,8 @@ export function PostForm() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const slugEdited = useRef(false);
+  // Set after the first successful save, so later saves update the same post instead of inserting.
+  const postId = useRef<string | undefined>(undefined);
   const body = useRef<{ json: JSONContent; html: string }>({
     json: { type: "doc" },
     html: "",
@@ -30,17 +32,21 @@ export function PostForm() {
 
   function submit(status: PostStatus) {
     startTransition(async () => {
-      const result = await savePost({
-        title,
-        slug,
-        content: body.current.json,
-        contentHtml: body.current.html,
-        status,
-      });
+      const result = await savePost(
+        {
+          title,
+          slug,
+          content: body.current.json,
+          contentHtml: body.current.html,
+          status,
+        },
+        postId.current,
+      );
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
+      postId.current = result.id;
       if (status === "published") {
         toast.success("글을 발행했습니다");
         router.push(`/posts/${result.slug}`);

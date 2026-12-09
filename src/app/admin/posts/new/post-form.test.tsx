@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const savePost = vi.fn();
 const push = vi.fn();
 vi.mock("../actions", () => ({
-  savePost: (input: unknown) => savePost(input),
+  savePost: (input: unknown, id?: string) => savePost(input, id),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -44,6 +44,7 @@ describe("PostForm", () => {
         slug: "hello",
         status: "published",
       }),
+      undefined,
     );
     expect(push).toHaveBeenCalledWith("/posts/hello");
   });
@@ -55,7 +56,26 @@ describe("PostForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
     expect(savePost).toHaveBeenCalledWith(
       expect.objectContaining({ status: "draft" }),
+      undefined,
     );
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("updates the same post when saving a draft again, then publishing", async () => {
+    savePost.mockResolvedValue({ ok: true, slug: "hello", id: "draft-1" });
+    render(<PostForm />);
+    await userEvent.type(screen.getByLabelText("제목"), "Hello");
+    await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+    await userEvent.click(screen.getByRole("button", { name: "발행" }));
+    expect(savePost).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ status: "draft" }),
+      undefined,
+    );
+    expect(savePost).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ status: "published" }),
+      "draft-1",
+    );
   });
 });

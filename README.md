@@ -31,13 +31,14 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
 ## Supabase 연결
 
 1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만듭니다.
-2. **Project Settings → API**에서 Project URL과 anon(public) key를 복사해 `.env.local`을 만듭니다.
+2. 상단 **Connect → App Frameworks → Next.js**(또는 **Project Settings → API Keys**)에서 Project URL과 publishable(anon) key를 복사해 `.env.local`을 만듭니다. secret/service_role 키는 넣지 않습니다.
    ```bash
    cp .env.example .env.local
    # NEXT_PUBLIC_SUPABASE_URL=...
    # NEXT_PUBLIC_SUPABASE_ANON_KEY=...
    ```
-3. **SQL Editor**에 `supabase/migrations/20261209000000_init.sql` 내용을 붙여 넣고 실행합니다.
+3. **SQL Editor**에서 `supabase/migrations/`의 SQL 파일을 **이름 순서대로** 모두 실행합니다.
+   (`..._init.sql` → `..._grants.sql`. 최근 프로젝트는 테이블 권한을 자동으로 주지 않아서 grants가 꼭 필요합니다)
    (Supabase CLI를 쓴다면 `npx supabase link` 후 `npx supabase db push`)
 4. **Authentication → Users → Add user**로 관리자 계정(이메일/비밀번호)을 만듭니다.
 5. SQL Editor에서 그 계정을 관리자로 지정합니다.
@@ -45,7 +46,8 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = '내-이메일@example.com');
    ```
-6. 개발 서버를 다시 시작하고 `/login`으로 로그인한 뒤 `/admin/posts/new`에서 글을 씁니다.
+6. **Authentication → Sign In / Providers**에서 "Allow new users to sign up"을 끕니다. (관리자 화면은 role로 막혀 있지만, 불필요한 가입은 막아 둡니다)
+7. 개발 서버를 다시 시작하고 `/login`으로 로그인한 뒤 `/admin/posts/new`에서 글을 씁니다.
 
 선택: `npx supabase gen types typescript --linked > src/types/database.ts`로 DB 타입을 자동 생성 타입으로 바꿀 수 있습니다.
 
@@ -55,7 +57,7 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
 src/
   app/
     (blog)/              공개 영역: 홈(글 목록), posts/[slug]
-    admin/               관리자: 대시보드, posts/new (proxy + AdminGate 이중 보호)
+    admin/               관리자: 대시보드, posts/new (proxy 로그인 확인 + AdminGate 관리자 role 확인)
     login/               로그인 화면과 signIn/signOut 액션
   components/
     ui/                  shadcn 컴포넌트
@@ -80,7 +82,7 @@ supabase/
 
 ## 다음 단계
 
-- 글 목록 관리와 수정 화면 (`/admin/posts/[id]/edit`). 지금은 새 글 작성만 되므로, 같은 주소로 다시 저장하면 "이미 사용 중인 주소" 오류가 납니다.
+- 글 목록 관리와 수정 화면 (`/admin/posts/[id]/edit`). 지금은 새 글 작성 화면에서 임시저장 → 다시 저장 → 발행까지만 됩니다.
 - 에디터에서 이미지 파일 업로드 (현재는 이미지 URL 입력)
 - 댓글 UI, GitHub/Google 소셜 로그인 (Supabase Auth → Providers에서 활성화)
 - 태그, 검색, RSS, sitemap, OG 이미지

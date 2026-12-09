@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const insert = vi.fn();
+const update = vi.fn();
+const eq = vi.fn();
 const createClient = vi.fn();
 const updateTag = vi.fn();
 
@@ -20,16 +22,30 @@ const valid = {
   status: "published" as const,
 };
 
+/** Fake of supabase.from("posts").insert(row).select("id").single() and .update(row).eq("id", id)... */
 function fakeClient(result: {
   error: { code: string; message: string } | null;
+  id?: string;
 }) {
-  insert.mockReturnValue(Promise.resolve(result));
-  return { from: vi.fn(() => ({ insert })) };
+  const resolved = Promise.resolve({
+    data: result.error ? null : { id: result.id ?? "new-id" },
+    error: result.error,
+  });
+  const single = () => ({ single: () => resolved });
+  insert.mockReturnValue({ select: single });
+  eq.mockReturnValue({
+    select: single,
+    is: () => Promise.resolve({ error: null }),
+  });
+  update.mockReturnValue({ eq });
+  return { from: vi.fn(() => ({ insert, update })) };
 }
 
 describe("savePost", () => {
   beforeEach(() => {
     insert.mockReset();
+    update.mockReset();
+    eq.mockReset();
     createClient.mockReset();
     updateTag.mockReset();
   });
@@ -50,7 +66,11 @@ describe("savePost", () => {
 
   it("stores html, excerpt and published_at for a published post", async () => {
     createClient.mockResolvedValue(fakeClient({ error: null }));
-    expect(await savePost(valid)).toEqual({ ok: true, slug: "첫-글" });
+    expect(await savePost(valid)).toEqual({
+      ok: true,
+      slug: "첫-글",
+      id: "new-id",
+    });
     const row = insert.mock.calls[0][0];
     expect(row).toMatchObject({
       slug: "첫-글",
@@ -90,5 +110,23 @@ describe("savePost", () => {
       ok: false,
       error: "이미 사용 중인 주소입니다",
     });
+  });
+
+  it("updates the existing row when an id is given, instead of inserting again", async () => {
+    createClient.mockResolvedValue(fakeClient({ error: null, id: "draft-1" }));
+    const result = await savePost({ ...valid, status: "published" }, "draft-1");
+    expect(result).toEqual({ ok: true, slug: "첫-글", id: "draft-1" });
+    expect(insert).not.toHaveBeenCalled();
+    expect(eq).toHaveBeenCalledWith("id", "draft-1");
+    expect(update.mock.calls[0][0]).toMatchObject({ status: "published" });
+  });
+
+  it("builds the excerpt from text, decoding HTML entities", async () => {
+    createClient.mockResolvedValue(fakeClient({ error: null }));
+    await savePost({
+      ...valid,
+      contentHtml: "<p>Tom &amp; Jerry &lt;3&nbsp;fin</p>",
+    });
+    expect(insert.mock.calls[0][0].excerpt).toBe("Tom & Jerry <3 fin");
   });
 });
