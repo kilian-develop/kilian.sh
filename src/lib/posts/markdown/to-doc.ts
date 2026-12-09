@@ -65,6 +65,18 @@ const marginNote: TokenizerAndRendererExtension = {
     `<span data-footnote="" data-text="${escapeHtml(token.text)}"></span>`,
 };
 
+/**
+ * An image on its own line comes out of the parser as an empty paragraph plus the
+ * image; markdown can't write an empty paragraph, so drop them where the schema allows.
+ */
+function dropEmptyParagraphs(node: JSONContent): JSONContent {
+  if (!node.content || node.type === "listItem") return node;
+  const kept = node.content
+    .filter((c) => !(c.type === "paragraph" && !c.content?.length))
+    .map(dropEmptyParagraphs);
+  return { ...node, content: kept.length ? kept : node.content };
+}
+
 function codeInfo(info: string | undefined): {
   language: string;
   filename: string | null;
@@ -108,6 +120,15 @@ export function markdownToDoc(markdown: string): MarkdownDoc {
         );
         return rows.join("");
       },
+      // Keep URLs as written: the default renderer percent-encodes them.
+      image({ href, title, text }: Tokens.Image) {
+        const t = title ? ` title="${escapeHtml(title)}"` : "";
+        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${t}>`;
+      },
+      link({ href, title, tokens }: Tokens.Link) {
+        const t = title ? ` title="${escapeHtml(title)}"` : "";
+        return `<a href="${escapeHtml(href)}"${t}>${this.parser.parseInline(tokens)}</a>`;
+      },
       checkbox({ checked }: Tokens.Checkbox) {
         return checked ? "[x] " : "[ ] ";
       },
@@ -115,7 +136,9 @@ export function markdownToDoc(markdown: string): MarkdownDoc {
   });
 
   const rendered = marked.parse(markdown, { async: false });
-  const content = generateJSON(rendered, contentExtensions);
+  const content = dropEmptyParagraphs(
+    generateJSON(rendered, contentExtensions),
+  );
   return {
     content,
     html: generateHTML(content, contentExtensions),
