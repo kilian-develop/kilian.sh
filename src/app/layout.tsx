@@ -1,3 +1,4 @@
+import { RSS_ALTERNATE, SITE_OPEN_GRAPH } from "@/lib/seo/page-metadata";
 import type { Metadata } from "next";
 import {
   IBM_Plex_Mono,
@@ -37,7 +38,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: SITE_INTRO,
-  alternates: { types: { "application/rss+xml": "/feed.xml" } },
+  alternates: { types: RSS_ALTERNATE },
+  openGraph: { ...SITE_OPEN_GRAPH, title: SITE_NAME, description: SITE_INTRO },
+  twitter: { card: "summary_large_image" },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/json-ld";
+import { blogPostingJsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata, postOgImagePath } from "@/lib/seo/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
@@ -27,9 +30,18 @@ export async function generateMetadata({
   params,
 }: PageProps<"/posts/[slug]">): Promise<Metadata> {
   const post = await getPublishedPost(decodeParam((await params).slug));
-  return post
-    ? { title: post.title, description: post.excerpt ?? undefined }
-    : {};
+  if (!post) return {};
+  return pageMetadata(`/posts/${encodeURIComponent(post.slug)}`, {
+    title: post.title,
+    description: post.excerpt ?? undefined,
+    openGraph: {
+      type: "article",
+      publishedTime: post.published_at ?? undefined,
+      modifiedTime: post.updated_at,
+      tags: post.tags,
+      images: [postOgImagePath(post.slug)],
+    },
+  });
 }
 
 function NeighborLink({
@@ -69,6 +81,7 @@ export default async function PostPage({
 
   return (
     <article>
+      <JsonLd data={blogPostingJsonLd(post)} />
       <header className="mb-14 max-w-[640px]">
         <h1 className="mb-4 text-[28px] leading-[1.4] font-bold tracking-[-0.01em] sm:text-[34px]">
           {post.title}

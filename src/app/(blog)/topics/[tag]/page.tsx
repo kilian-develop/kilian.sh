@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 import { notFound } from "next/navigation";
 import { PostIndex } from "@/components/post/post-index";
 import { decodeParam } from "@/lib/decode-param";
 import { getPublishedPosts } from "@/lib/posts/queries";
-import { countTags } from "@/lib/posts/tags";
+import { countTags, topicHref } from "@/lib/posts/tags";
 
 // Unknown tags render fully before responding, so notFound() yields a real 404 status.
 export const ensureStatic = "navigation";
@@ -18,7 +19,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/topics/[tag]">): Promise<Metadata> {
-  return { title: decodeParam((await params).tag) };
+  const tag = decodeParam((await params).tag);
+  return pageMetadata(topicHref(tag), { title: tag });
 }
 
 export default async function TopicPage({

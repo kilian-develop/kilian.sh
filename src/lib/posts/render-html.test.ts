@@ -104,3 +104,47 @@ describe("renderPostHtml — passthrough", () => {
     expect(renderPostHtml(html)).toBe(html);
   });
 });
+
+describe("renderPostHtml margin note text", () => {
+  it("shows < in a note as text, not markup", () => {
+    const html = renderPostHtml(
+      '<p>a<span data-footnote="" data-text="List<String> &amp; x"></span></p>',
+    );
+    expect(html).toContain("List&lt;String&gt; &amp; x");
+    expect(html).not.toContain("<String>");
+  });
+
+  it("keeps block boundaries when a note contains <", () => {
+    const html = renderPostHtml(
+      '<p>a<span data-footnote="" data-text="List<String>"></span></p><p>b<span data-footnote="" data-text="two"></span></p>',
+    );
+    expect(html.match(/class="sidenote-row"/g)).toHaveLength(2);
+  });
+});
+
+describe("renderPostHtml code file name", () => {
+  it("shows markup in a file name as text", () => {
+    const html = renderPostHtml(
+      '<pre data-filename="<img src=x onerror=alert(1)//"><code class="language-js">x</code></pre>',
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)//");
+    expect(html).toContain('<figure class="code"');
+  });
+
+  it("still renders the figure when the file name contains >", () => {
+    const html = renderPostHtml(
+      '<ul><li><pre data-filename="Map<K,V>.java"><code class="language-java">x</code></pre></li></ul>',
+    );
+    expect(html).toContain('<figure class="code"');
+    expect(html).toContain("Map&lt;K,V&gt;.java");
+  });
+
+  it("keeps the next block separate after a file name with <", () => {
+    const html = renderPostHtml(
+      '<pre data-filename="Map<K,V>.java"><code>x</code></pre><p>뒤<span data-footnote="" data-text="n"></span></p>',
+    );
+    expect(html).toContain('<figure class="code"');
+    expect(html).toContain('<div class="sidenote-row"><p>뒤');
+  });
+});

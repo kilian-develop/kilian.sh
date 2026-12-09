@@ -20,3 +20,16 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: vi.fn(),
   })),
 });
+
+// jsdom has no layout. ProseMirror measures the selection when it scrolls it into view
+// (after focus), which threw intermittently from the editor tests.
+const emptyRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+const emptyRect = () => new DOMRect(0, 0, 0, 0);
+for (const proto of [Range.prototype, Element.prototype, Text.prototype]) {
+  const target = proto as unknown as {
+    getClientRects?: () => DOMRectList;
+    getBoundingClientRect?: () => DOMRect;
+  };
+  target.getClientRects ??= emptyRects;
+  target.getBoundingClientRect ??= emptyRect;
+}

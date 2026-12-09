@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 import { SetupNotice } from "@/components/setup-notice";
 import { EmptyState } from "@/components/post/empty-state";
 import { PostList } from "@/components/post/post-list";
 import { yearOf } from "@/lib/format-date";
 import { getPublishedPosts, type PostSummary } from "@/lib/posts/queries";
 
-export const metadata: Metadata = { title: "글 목록" };
+export const metadata: Metadata = pageMetadata("/archive", {
+  title: "글 목록",
+});
 
 function byYear(posts: PostSummary[]): [number, PostSummary[]][] {
   const groups = new Map<number, PostSummary[]>();

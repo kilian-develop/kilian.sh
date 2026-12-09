@@ -10,10 +10,25 @@ import { common, createLowlight } from "lowlight";
 
 const lowlight = createLowlight(common);
 
-const CODE_BLOCK = /<pre\b[^>]*><code\b[^>]*>[\s\S]*?<\/code><\/pre>/g;
-const FOOTNOTE = /<span\b([^>]*\bdata-footnote\b[^>]*)><\/span>/g;
+// Attribute values may contain "<" and ">" (the serializer only escapes & and "),
+// so every tag pattern skips quoted runs.
+const ATTRS = '(?:[^>"]|"[^"]*")*';
+const CODE_BLOCK = new RegExp(
+  `<pre\\b${ATTRS}><code\\b${ATTRS}>[\\s\\S]*?<\\/code><\\/pre>`,
+  "g",
+);
+const CODE_PARTS = new RegExp(
+  `^<pre\\b(${ATTRS})><code\\b(${ATTRS})>([\\s\\S]*)<\\/code><\\/pre>$`,
+);
+const FOOTNOTE = new RegExp(
+  `<span\\b(${ATTRS}\\bdata-footnote\\b${ATTRS})><\\/span>`,
+  "g",
+);
 const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
-const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
+const TAG = new RegExp(
+  `<(\\/?)([a-zA-Z][a-zA-Z0-9]*)\\b(?:[^>"/]|"[^"]*"|\\/(?!>))*(\\/?)>`,
+  "g",
+);
 
 type Hast = {
   type: string;
@@ -26,6 +41,11 @@ type Hast = {
 function attr(attrs: string, name: string): string | null {
   const match = attrs.match(new RegExp(`\\b${name}="([^"]*)"`));
   return match ? match[1] : null;
+}
+
+/** A note's text as safe HTML: decoded from the attribute, then escaped once. */
+function noteText(attrs: string): string {
+  return escapeText(decodeText(attr(attrs, "data-text") ?? ""));
 }
 
 function escapeText(text: string): string {
@@ -94,9 +114,7 @@ function topLevelBlocks(html: string): { html: string; tag: string | null }[] {
 }
 
 function renderCode(block: string): string {
-  const match = block.match(
-    /^<pre\b([^>]*)><code\b([^>]*)>([\s\S]*)<\/code><\/pre>$/,
-  );
+  const match = block.match(CODE_PARTS);
   if (!match) return block;
   const [, preAttrs, codeAttrs, escaped] = match;
   const language =
@@ -110,7 +128,7 @@ function renderCode(block: string): string {
       : escaped;
   const lineCount = text.replace(/\n$/, "").split("\n").length;
   const gutter = Array.from({ length: lineCount }, (_, i) => i + 1).join("\n");
-  const label = filename ?? language ?? "";
+  const label = escapeText(decodeText(filename ?? language ?? ""));
 
   return (
     '<figure class="code">' +
@@ -137,7 +155,7 @@ export function renderPostHtml(html: string): string {
         const notes: string[] = [];
         const paragraph = block.replace(FOOTNOTE, (_, attrs: string) => {
           n++;
-          notes.push(`<p><b>${n}</b>${attr(attrs, "data-text") ?? ""}</p>`);
+          notes.push(`<p><b>${n}</b>${noteText(attrs)}</p>`);
           return `<sup class="fn-ref">${n}</sup>`;
         });
         return `<div class="sidenote-row">${paragraph}<aside class="sidenotes">${notes.join("")}</aside></div>`;
@@ -145,7 +163,7 @@ export function renderPostHtml(html: string): string {
 
       return block.replace(FOOTNOTE, (_, attrs: string) => {
         n++;
-        return `<sup class="fn-ref">${n}</sup><span class="sidenote-inline"><b>${n}</b>${attr(attrs, "data-text") ?? ""}</span>`;
+        return `<sup class="fn-ref">${n}</sup><span class="sidenote-inline"><b>${n}</b>${noteText(attrs)}</span>`;
       });
     })
     .join("");
