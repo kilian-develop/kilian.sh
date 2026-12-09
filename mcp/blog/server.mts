@@ -117,7 +117,7 @@ async function run(call: (tools: BlogTools) => Promise<ToolResult>) {
 }
 
 const MARKDOWN_HELP =
-  '본문은 마크다운(GFM). 여백 주석은 ^[주석 내용], 코드 파일명은 ```java title="A.java" 처럼 씁니다. 이미지는 URL만 됩니다(업로드 없음). 표와 HTML은 텍스트로 들어가고 경고가 나옵니다.';
+  '본문은 마크다운(GFM). 여백 주석은 ^[주석 내용], 코드 파일명은 ```java title="A.java" 처럼 씁니다. 이미지는 URL로 넣습니다. 내 컴퓨터의 그림은 먼저 upload_image로 올리고 돌려받은 주소를 쓰세요. 표와 HTML은 텍스트로 들어가고 경고가 나옵니다.';
 const slug = z.string().min(1).describe("글 주소(slug)");
 const tags = z
   .array(z.string().min(1).max(30))
@@ -209,6 +209,20 @@ server.registerTool(
     inputSchema: { slug },
   },
   (args) => run((t) => t.publish_post(args)),
+);
+
+server.registerTool(
+  "upload_image",
+  {
+    description:
+      "내 컴퓨터의 이미지 파일(png, jpg, gif, webp, 10MB 이하)을 블로그 이미지 저장소에 올리고 공개 주소와 본문에 넣을 마크다운을 돌려줍니다. 저장소는 공개라서 초안 글의 그림도 주소를 알면 누구나 볼 수 있습니다. 같은 이름이 있으면 덮어쓰지 않고 번호를 붙입니다.",
+    inputSchema: {
+      path: z.string().min(1).describe("이미지 파일의 절대 경로(~/ 가능)"),
+      slug: slug.optional().describe("그림을 넣을 글의 slug. 이 이름의 폴더에 올립니다(없으면 uploads)"),
+      alt: z.string().max(200).optional().describe("그림 설명(마크다운 대체 텍스트)"),
+    },
+  },
+  (args) => run((t) => t.upload_image(args)),
 );
 
 server.registerTool(

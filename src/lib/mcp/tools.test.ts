@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markdownToDoc } from "@/lib/posts/markdown/to-doc";
 import type { BlogClient } from "@/lib/posts/save";
 import { fakePostsDb } from "@/test/fake-posts-db";
+import { fakeStorage } from "@/test/fake-storage";
 import { createBlogTools, REVALIDATE_WARNING, type ToolResult } from "./tools";
 
 const doc = (md: string) => markdownToDoc(md);
@@ -33,13 +34,14 @@ function setup(
   ],
 ) {
   const db = fakePostsDb(rows);
+  const storage = fakeStorage();
   const revalidate = vi.fn(async () => true);
   const tools = createBlogTools({
-    supabase: db.client as unknown as BlogClient,
+    supabase: { ...db.client, storage: storage.storage } as unknown as BlogClient,
     siteUrl: "https://kilian.sh",
     revalidate,
   });
-  return { db, tools, revalidate };
+  return { db, storage, tools, revalidate };
 }
 const ok = (r: ToolResult) => {
   if (!r.ok) throw new Error(r.error);
@@ -237,5 +239,20 @@ describe("blog MCP tools", () => {
       markdown: "x",
     });
     expect(r).toEqual({ ok: false, error: "이미 사용 중인 주소입니다" });
+  });
+
+  it("upload_image returns the URL and a markdown line to paste", async () => {
+    const { mkdtemp, writeFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const p = join(await mkdtemp(join(tmpdir(), "tools-")), "a.png");
+    await writeFile(p, Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const r = ok(await s.tools.upload_image({ path: p, slug: "draft-1", alt: "구조" }));
+    const url = "https://storage.test/public/post-images/draft-1/a.png";
+    expect(r.data).toEqual({ url, markdown: `![구조](${url})` });
+    expect(r.text).toContain(`![구조](${url})`);
+    expect(s.revalidate).not.toHaveBeenCalled();
+    const bad = await s.tools.upload_image({ path: "rel.png" });
+    expect(bad.ok).toBe(false);
   });
 });
