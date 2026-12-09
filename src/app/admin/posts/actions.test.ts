@@ -26,6 +26,7 @@ const valid = {
 function fakeClient(result: {
   error: { code: string; message: string } | null;
   id?: string;
+  existingTags?: string[][];
 }) {
   const resolved = Promise.resolve({
     data: result.error ? null : { id: result.id ?? "new-id" },
@@ -38,7 +39,12 @@ function fakeClient(result: {
     is: () => Promise.resolve({ error: null }),
   });
   update.mockReturnValue({ eq });
-  return { from: vi.fn(() => ({ insert, update })) };
+  const select = () =>
+    Promise.resolve({
+      data: (result.existingTags ?? []).map((tags) => ({ tags })),
+      error: null,
+    });
+  return { from: vi.fn(() => ({ insert, update, select })) };
 }
 
 describe("savePost", () => {
@@ -128,5 +134,13 @@ describe("savePost", () => {
       contentHtml: "<p>Tom &amp; Jerry &lt;3&nbsp;fin</p>",
     });
     expect(insert.mock.calls[0][0].excerpt).toBe("Tom & Jerry <3 fin");
+  });
+
+  it("stores tags using the spelling already used by other posts", async () => {
+    createClient.mockResolvedValue(
+      fakeClient({ error: null, existingTags: [["Spring", "Kafka"]] }),
+    );
+    await savePost({ ...valid, tags: ["spring", "Redis"] });
+    expect(insert.mock.calls[0][0].tags).toEqual(["Spring", "Redis"]);
   });
 });

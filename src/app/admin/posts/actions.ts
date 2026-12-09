@@ -2,35 +2,14 @@
 
 import { updateTag } from "next/cache";
 import { POSTS_TAG } from "@/lib/posts/cache-tags";
+import { toExcerpt } from "@/lib/posts/excerpt";
+import { canonicalizeTags } from "@/lib/posts/tags";
 import { postInputSchema, type PostInput } from "@/lib/posts/schema";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 
 export type SavePostResult =
   { ok: true; slug: string; id: string } | { ok: false; error: string };
-
-const EXCERPT_LENGTH = 160;
-
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  "#39": "'",
-  nbsp: " ",
-};
-
-function toExcerpt(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(
-      /&(amp|lt|gt|quot|#39|nbsp);/g,
-      (_, name: string) => ENTITIES[name],
-    )
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, EXCERPT_LENGTH);
-}
 
 function toErrorMessage(code: string | undefined): string {
   if (code === "23505") return "이미 사용 중인 주소입니다";
@@ -58,7 +37,14 @@ export async function savePost(
   if (!supabase) return { ok: false, error: "Supabase 설정이 필요합니다" };
 
   const { title, slug, content, contentHtml, status } = parsed.data;
+  // Reuse the spelling other posts already use, so one topic has one spelling.
+  const { data: tagRows } = await supabase.from("posts").select("tags");
+  const tags = canonicalizeTags(
+    parsed.data.tags,
+    (tagRows ?? []).flatMap((r) => r.tags),
+  );
   const row = {
+    tags,
     title,
     slug,
     content: content as Json,
