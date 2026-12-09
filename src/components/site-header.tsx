@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMenu } from "@/components/account/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SITE_NAME } from "@/lib/site";
 
@@ -21,6 +22,7 @@ export function SiteHeader() {
           </Link>
         ))}
         <ThemeToggle />
+        <AccountMenu />
       </nav>
     </header>
   );
