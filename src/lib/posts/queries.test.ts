@@ -12,12 +12,19 @@ vi.mock("@/lib/supabase/public", () => ({
   createPublicClient: () => createPublicClient(),
 }));
 
-const { getPublishedPosts, getPublishedPost } = await import("./queries");
+const { getPublishedPosts, getPublishedPost, getAboutPost, searchPosts } =
+  await import("./queries");
+const { buildSearchFilter } = await import("./search");
 
 /** Chainable fake of the supabase query builder that resolves to `result`. */
+const calls: [string, unknown[]][] = [];
 function fakeClient(result: { data: unknown; error: unknown }) {
   const builder: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "order"]) builder[m] = () => builder;
+  for (const m of ["select", "eq", "neq", "or", "order"])
+    builder[m] = (...args: unknown[]) => {
+      calls.push([m, args]);
+      return builder;
+    };
   builder.maybeSingle = () => Promise.resolve(result);
   builder.then = (resolve: (v: unknown) => unknown) =>
     Promise.resolve(result).then(resolve);
@@ -28,8 +35,15 @@ describe("getPublishedPosts", () => {
   beforeEach(() => {
     cacheLife.mockReset();
     createPublicClient.mockReset();
+    calls.length = 0;
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it("leaves the About page out of the list", async () => {
+    createPublicClient.mockReturnValue(fakeClient({ data: [], error: null }));
+    await getPublishedPosts();
+    expect(calls).toContainEqual(["neq", ["slug", "about"]]);
+  });
 
   it("reports unconfigured instead of throwing when Supabase is not set up", async () => {
     createPublicClient.mockReturnValue(null);
@@ -65,5 +79,55 @@ describe("getPublishedPost", () => {
   it("returns null instead of throwing when Supabase is not set up", async () => {
     createPublicClient.mockReturnValue(null);
     expect(await getPublishedPost("hello")).toBeNull();
+  });
+});
+
+describe("getPublishedPost about", () => {
+  it("never serves the About page as a post", async () => {
+    createPublicClient.mockReset();
+    expect(await getPublishedPost("about")).toBeNull();
+    expect(createPublicClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("getAboutPost", () => {
+  it("reads the published about post", async () => {
+    calls.length = 0;
+    const about = { slug: "about", title: "소개" };
+    createPublicClient.mockReturnValue(
+      fakeClient({ data: about, error: null }),
+    );
+    expect(await getAboutPost()).toEqual(about);
+    expect(calls).toContainEqual(["eq", ["slug", "about"]]);
+  });
+
+  it("returns null when Supabase is not set up", async () => {
+    createPublicClient.mockReturnValue(null);
+    expect(await getAboutPost()).toBeNull();
+  });
+});
+
+describe("searchPosts", () => {
+  beforeEach(() => {
+    createPublicClient.mockReset();
+    calls.length = 0;
+  });
+
+  it("returns no results for a blank query without querying", async () => {
+    expect(await searchPosts("   ")).toEqual({ status: "ok", posts: [] });
+    expect(createPublicClient).not.toHaveBeenCalled();
+  });
+
+  it("filters title and excerpt with the escaped pattern, excluding About", async () => {
+    createPublicClient.mockReturnValue(fakeClient({ data: [], error: null }));
+    await searchPosts("a,b");
+    expect(calls).toContainEqual(["or", [buildSearchFilter("a,b")]]);
+    expect(calls).toContainEqual(["neq", ["slug", "about"]]);
+    expect(calls).toContainEqual(["eq", ["status", "published"]]);
+  });
+
+  it("reports unconfigured when Supabase is not set up", async () => {
+    createPublicClient.mockReturnValue(null);
+    expect(await searchPosts("redis")).toEqual({ status: "unconfigured" });
   });
 });
