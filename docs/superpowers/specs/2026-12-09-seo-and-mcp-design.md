@@ -56,9 +56,12 @@ Claude Code에서 정리한 내용을 바로 블로그 글로 올린다(사용�
 | `update_post` | `slug`, 바꿀 필드(`title?`, `markdown?`, `tags?`) | **초안만** 수정. 공개된 글이면 오류("update_published_post를 쓰세요") *(사용자 결정: A)* |
 | `update_published_post` | `update_post`와 같음 | 공개된 글 수정(즉시 사이트 반영). 초안이면 오류 |
 | `publish_post` | `slug` | 초안 발행(`published_at`이 없을 때만 지금 시각으로) |
+| `get_about` | — | 소개 페이지 제목과 본문(마크다운). 없으면 "아직 없음" *(사용자 요청으로 추가)* |
+| `update_about` | `title?`, `markdown` | 소개 페이지 작성/수정. 소개는 항상 공개라 **즉시 사이트 반영** — 매번 확인 대상 |
 
-- 공개 사이트를 바꾸는 도구는 `create_post(publish: true)`, `publish_post`, `update_published_post` 셋. README에서 이 셋은 Claude Code 권한 허용목록에 넣지 말라고 안내(매번 확인 받도록). 나머지는 허용목록에 넣어도 됨.
+- 공개 사이트를 바꾸는 도구는 `create_post(publish: true)`, `publish_post`, `update_published_post`, `update_about` 넷. README에서 이 넷은 Claude Code 권한 허용목록에 넣지 말라고 안내(매번 확인 받도록). 나머지는 허용목록에 넣어도 됨.
 - `markdown`을 주면 본문 전체를 교체한다. 도구 설명에 "먼저 get_post로 읽고 고친 전체 본문을 보낼 것"을 명시.
+- 소개 저장은 웹의 `saveAbout`과 같은 규칙(slug `about`, 항상 published, 태그 없음)을 공유 함수로 분리해 함께 쓴다.
 - 저장 규칙은 웹 관리자와 동일하게 **공유 코드**로: `postInputSchema` 검증, `canonicalizeTags`, `toExcerpt`, about 예약 slug, `published_at` 규칙. `savePost`의 DB 로직을 Next 의존성(`next/cache`, 쿠키 클라이언트) 없는 순수 함수(예: `src/lib/posts/save.ts`, Supabase 클라이언트를 인자로 받음)로 분리해 서버 액션과 MCP가 함께 쓴다.
 - 결과로 글 URL(`SITE_URL/posts/slug`)과 상태를 돌려준다.
 
@@ -80,7 +83,7 @@ Claude Code에서 정리한 내용을 바로 블로그 글로 올린다(사용�
 - 캐시 갱신 호출이 실패해도 글 저장은 성공으로 두고 "사이트 반영이 늦을 수 있음" 경고를 결과에 포함.
 
 ### 비목표
-이미지 파일 업로드, 글 삭제 도구, 소개 페이지 편집, 원격(웹) MCP, 초안 되돌리기(공개 글을 초안으로).
+이미지 파일 업로드, 글 삭제 도구, 원격(웹) MCP, 초안 되돌리기(공개 글을 초안으로).
 
 ## 빌더에게 맡기는 것
 - 마크다운 파서 선택(가볍고 유지되는 것), MCP SDK 사용 방식, 파일 구성.
