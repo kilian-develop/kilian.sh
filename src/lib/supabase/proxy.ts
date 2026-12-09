@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { resolveAdminRedirect } from "@/lib/auth/guard";
 import { getSupabaseEnv } from "./env";
 
-/** Refreshes the Supabase session cookie and guards /admin routes. */
+/** Refreshes the Supabase session cookie and guards /admin and /preview routes. */
 export async function updateSession(
   request: NextRequest,
 ): Promise<NextResponse> {

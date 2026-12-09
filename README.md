@@ -89,6 +89,7 @@ supabase/
 - **태그**: 새 글 화면의 "태그"에 쉼표로 구분해 적습니다(최대 10개, 각 30자). 이미 있는 태그와 대소문자만 다르면 기존 표기로 저장됩니다. **첫 번째 태그**가 글 하단 이전/다음 글의 기준입니다.
 - **여백 주석**: 툴바의 "각주" 버튼으로 문장 뒤에 주석을 넣습니다(텍스트만). 넓은 화면에서는 본문 오른쪽 여백, 좁은 화면에서는 문단 아래에 표시됩니다.
 - **코드 파일명**: 코드블록 안에서 "코드 파일명" 버튼으로 파일명을 적으면 코드 아래 캡션에 나옵니다. 비우면 언어 이름이 나옵니다.
+- **초안 미리보기**: `/preview/<slug>`에서 초안을 공개 글과 같은 모습으로 봅니다. 관리자만 볼 수 있고(로그아웃 상태면 로그인으로 이동), 검색엔진에는 노출되지 않습니다. 관리자 대시보드(`/admin`)의 초안 목록에서 바로 열 수 있고, MCP의 `create_post`·`update_post`도 미리보기 주소를 알려 줍니다.
 - **소개 페이지**: 관리자 → "소개 수정"(`/admin/about`)에서 씁니다. 주소 `about`은 소개 전용이라 일반 글 주소로 쓸 수 없습니다.
 - **RSS**: `/feed.xml` (최근 20개). 사이트 주소는 기본 `https://kilian.sh`이고 `NEXT_PUBLIC_SITE_URL`로 바꿀 수 있습니다.
 - **홈 소개 문구**: `src/lib/site.ts`의 `SITE_INTRO`를 고칩니다.
@@ -136,7 +137,7 @@ Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 �
 
 ## SEO
 
-- `/sitemap.xml`(홈, 글 목록, 소개, 공개 글, 주제), `/robots.txt`(`/admin`, `/login`, `/search` 제외)를 자동으로 만듭니다.
+- `/sitemap.xml`(홈, 글 목록, 소개, 공개 글, 주제), `/robots.txt`(`/admin`, `/login`, `/preview`, `/search` 제외)를 자동으로 만듭니다.
 - 페이지마다 대표 주소(canonical), 링크 미리보기(Open Graph, Twitter 카드)를 넣고, 글에는 검색엔진용 글 정보(JSON-LD `BlogPosting`)를 넣습니다. 검색 결과 페이지는 검색엔진에 노출하지 않습니다.
 - 미리보기 이미지: 사이트 기본은 `/opengraph-image`, 글마다 `/og/posts/<slug>`에서 제목으로 만들어집니다.
 - **Google Search Console**: 속성을 추가하고 HTML 태그 방식의 `content` 값을 `GOOGLE_SITE_VERIFICATION` 환경 변수(Vercel)에 넣어 배포한 뒤 확인합니다. 그다음 **Sitemaps** 메뉴에 `sitemap.xml`을 제출합니다.

@@ -2,8 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const revalidateTag = vi.fn();
 const rpc = vi.fn();
-const createSupabaseClient = vi.fn<(...args: unknown[]) => { rpc: typeof rpc }>(() => ({ rpc }));
-let env: { url: string; anonKey: string } | null = { url: "http://sb", anonKey: "anon" };
+const createSupabaseClient = vi.fn<(...args: unknown[]) => { rpc: typeof rpc }>(
+  () => ({ rpc }),
+);
+let env: { url: string; anonKey: string } | null = {
+  url: "http://sb",
+  anonKey: "anon",
+};
 
 vi.mock("next/cache", () => ({
   revalidateTag: (...args: unknown[]) => revalidateTag(...args),

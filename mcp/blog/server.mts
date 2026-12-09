@@ -218,8 +218,16 @@ server.registerTool(
       "내 컴퓨터의 이미지 파일(png, jpg, gif, webp, 10MB 이하)을 블로그 이미지 저장소에 올리고 공개 주소와 본문에 넣을 마크다운을 돌려줍니다. 저장소는 공개라서 초안 글의 그림도 주소를 알면 누구나 볼 수 있습니다. 같은 이름이 있으면 덮어쓰지 않고 번호를 붙입니다.",
     inputSchema: {
       path: z.string().min(1).describe("이미지 파일의 절대 경로(~/ 가능)"),
-      slug: slug.optional().describe("그림을 넣을 글의 slug. 이 이름의 폴더에 올립니다(없으면 uploads)"),
-      alt: z.string().max(200).optional().describe("그림 설명(마크다운 대체 텍스트)"),
+      slug: slug
+        .optional()
+        .describe(
+          "그림을 넣을 글의 slug. 이 이름의 폴더에 올립니다(없으면 uploads)",
+        ),
+      alt: z
+        .string()
+        .max(200)
+        .optional()
+        .describe("그림 설명(마크다운 대체 텍스트)"),
     },
   },
   (args) => run((t) => t.upload_image(args)),

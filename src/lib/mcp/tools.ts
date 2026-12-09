@@ -49,6 +49,8 @@ export function createBlogTools({
 }: BlogToolDeps) {
   const postUrl = (slug: string) =>
     `${siteUrl}/posts/${encodeURIComponent(slug)}`;
+  const previewLine = (slug: string) =>
+    `\n미리보기: ${siteUrl}/preview/${encodeURIComponent(slug)} (관리자 로그인 필요)`;
 
   async function findPost(slug: string): Promise<Post | null> {
     if (slug === ABOUT_SLUG) return null;
@@ -96,7 +98,7 @@ export function createBlogTools({
     if (post.status === "published") await refreshSite(warnings);
     return {
       ok: true,
-      text: `${expected === "draft" ? "초안" : "공개 글"}을 고쳤습니다: ${postUrl(post.slug)}`,
+      text: `${expected === "draft" ? "초안" : "공개 글"}을 고쳤습니다: ${postUrl(post.slug)}${expected === "draft" ? previewLine(post.slug) : ""}`,
       warnings,
     };
   }
@@ -195,7 +197,7 @@ export function createBlogTools({
       if (publish) await refreshSite(warnings);
       return {
         ok: true,
-        text: `${publish ? "공개했습니다" : "초안으로 저장했습니다"}: ${postUrl(result.slug)}`,
+        text: `${publish ? "공개했습니다" : "초안으로 저장했습니다"}: ${postUrl(result.slug)}${publish ? "" : previewLine(result.slug)}`,
         data: { slug: result.slug, status: publish ? "published" : "draft" },
         warnings,
       };

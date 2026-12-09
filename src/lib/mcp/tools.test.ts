@@ -37,7 +37,10 @@ function setup(
   const storage = fakeStorage();
   const revalidate = vi.fn(async () => true);
   const tools = createBlogTools({
-    supabase: { ...db.client, storage: storage.storage } as unknown as BlogClient,
+    supabase: {
+      ...db.client,
+      storage: storage.storage,
+    } as unknown as BlogClient,
     siteUrl: "https://kilian.sh",
     revalidate,
   });
@@ -116,6 +119,9 @@ describe("blog MCP tools", () => {
     });
     expect(saved.content_html).toContain("<h2>안녕</h2>");
     expect(r.text).toContain("https://kilian.sh/posts/%EC%83%88-%EA%B8%80");
+    expect(r.text).toContain(
+      "미리보기: https://kilian.sh/preview/%EC%83%88-%EA%B8%80",
+    );
     expect(s.revalidate).not.toHaveBeenCalled();
   });
 
@@ -246,13 +252,25 @@ describe("blog MCP tools", () => {
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
     const p = join(await mkdtemp(join(tmpdir(), "tools-")), "a.png");
-    await writeFile(p, Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    const r = ok(await s.tools.upload_image({ path: p, slug: "draft-1", alt: "구조" }));
+    await writeFile(
+      p,
+      Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+    const r = ok(
+      await s.tools.upload_image({ path: p, slug: "draft-1", alt: "구조" }),
+    );
     const url = "https://storage.test/public/post-images/draft-1/a.png";
     expect(r.data).toEqual({ url, markdown: `![구조](${url})` });
     expect(r.text).toContain(`![구조](${url})`);
     expect(s.revalidate).not.toHaveBeenCalled();
     const bad = await s.tools.upload_image({ path: "rel.png" });
     expect(bad.ok).toBe(false);
+  });
+
+  it("update_post answers with the preview link", async () => {
+    const r = ok(
+      await s.tools.update_post({ slug: "draft-1", title: "새 제목" }),
+    );
+    expect(r.text).toContain("미리보기: https://kilian.sh/preview/draft-1");
   });
 });

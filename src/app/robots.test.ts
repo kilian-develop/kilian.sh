@@ -6,7 +6,7 @@ describe("robots", () => {
     const result = robots();
     const rule = Array.isArray(result.rules) ? result.rules[0] : result.rules;
     expect(rule.allow).toBe("/");
-    expect(rule.disallow).toEqual(["/admin", "/login", "/search"]);
+    expect(rule.disallow).toEqual(["/admin", "/login", "/preview", "/search"]);
     expect(result.sitemap).toBe("https://kilian.sh/sitemap.xml");
   });
 });
