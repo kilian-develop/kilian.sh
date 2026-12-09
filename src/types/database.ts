@@ -1,5 +1,5 @@
 // 수기로 작성한 타입. Supabase 연결 후 `npx supabase gen types typescript --linked > src/types/database.ts`로 대체할 수 있다.
-// 기준: supabase/migrations/20261209000000_init.sql
+// 기준: supabase/migrations/20261209000000_init.sql, 20261209000002_tags.sql
 
 export type Json =
   | string
@@ -37,6 +37,7 @@ export type Post = {
   cover_image: string | null;
   status: PostStatus;
   published_at: string | null;
+  tags: string[];
   created_at: string;
   updated_at: string;
 };

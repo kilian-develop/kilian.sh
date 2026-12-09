@@ -38,7 +38,8 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
    # NEXT_PUBLIC_SUPABASE_ANON_KEY=...
    ```
 3. **SQL Editor**에서 `supabase/migrations/`의 SQL 파일을 **이름 순서대로** 모두 실행합니다.
-   (`..._init.sql` → `..._grants.sql`. 최근 프로젝트는 테이블 권한을 자동으로 주지 않아서 grants가 꼭 필요합니다)
+   (`..._init.sql` → `..._grants.sql` → `..._tags.sql`. 최근 프로젝트는 테이블 권한을 자동으로 주지 않아서 grants가 꼭 필요합니다)
+   이미 앞의 두 파일을 실행한 프로젝트라면 새로 추가된 `..._tags.sql`만 실행하면 됩니다.
    (Supabase CLI를 쓴다면 `npx supabase link` 후 `npx supabase db push`)
 4. **Authentication → Users → Add user**로 관리자 계정(이메일/비밀번호)을 만듭니다.
 5. SQL Editor에서 그 계정을 관리자로 지정합니다.
