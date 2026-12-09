@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-
 export default function BlogError({
   retry,
 }: {
@@ -9,14 +7,18 @@ export default function BlogError({
   retry: () => void;
 }) {
   return (
-    <div className="grid justify-items-start gap-4">
-      <h1 className="text-2xl font-bold">문제가 생겼습니다</h1>
-      <p className="text-muted-foreground">
+    <section className="max-w-[640px]">
+      <h1 className="mb-4 text-[28px] font-bold">문제가 생겼습니다</h1>
+      <p className="text-ink-2 mb-8 text-lg leading-relaxed">
         글을 불러오지 못했습니다. 잠시 후 다시 시도하세요.
       </p>
-      <Button variant="outline" onClick={() => retry()}>
+      <button
+        type="button"
+        onClick={() => retry()}
+        className="min-h-8 underline underline-offset-4"
+      >
         다시 시도
-      </Button>
-    </div>
+      </button>
+    </section>
   );
 }
