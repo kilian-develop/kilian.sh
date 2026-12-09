@@ -42,7 +42,7 @@ export async function PreviewContent({ params }: PreviewProps) {
         )}
       </aside>
       <PostHeader post={post} />
-      <PostBody html={post.content_html} />
+      <PostBody toc html={post.content_html} />
     </article>
   );
 }

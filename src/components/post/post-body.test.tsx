@@ -26,4 +26,28 @@ describe("PostBody", () => {
     );
     expect(container.querySelector(".sidenotes")?.textContent).toBe("1note");
   });
+
+  it("shows a table of contents when asked and the post has two or more sections", () => {
+    render(
+      <PostBody toc html="<h2>하나</h2><p>a</p><h3>세부</h3><h2>둘</h2>" />,
+    );
+    const nav = screen.getByRole("navigation", { name: "목차" });
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
+    expect(links).toEqual([
+      ["하나", "#하나"],
+      ["세부", "#세부"],
+      ["둘", "#둘"],
+    ]);
+  });
+
+  it("has no table of contents for short posts or without the toc prop", () => {
+    const { unmount } = render(<PostBody toc html="<h2>하나</h2><p>a</p>" />);
+    expect(screen.queryByRole("navigation", { name: "목차" })).toBeNull();
+    unmount();
+    render(<PostBody html="<h2>하나</h2><h2>둘</h2>" />);
+    expect(screen.queryByRole("navigation", { name: "목차" })).toBeNull();
+  });
 });

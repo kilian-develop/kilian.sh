@@ -82,7 +82,7 @@ export default async function PostPage({
       <JsonLd data={blogPostingJsonLd(post)} />
       <PostHeader post={post} />
 
-      <PostBody html={post.content_html} />
+      <PostBody toc html={post.content_html} />
 
       {(older || newer) && (
         <nav

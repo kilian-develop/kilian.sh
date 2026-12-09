@@ -354,3 +354,16 @@
 .tiptap span[data-footnote].ProseMirror-selectednode::after {
   border-color: var(--ink);
 }
+
+/* Jumping to a section from the table of contents leaves a little room above the heading */
+.post-body :is(h2, h3)[id] {
+  scroll-margin-top: 32px;
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
