@@ -1,8 +1,12 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-let pathname = "/";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+// The hook must not read the URL itself (that breaks prerendering outside <Suspense>).
+vi.mock("next/navigation", () => ({
+  usePathname: () => {
+    throw new Error("useViewer must not read the URL");
+  },
+}));
 const createClient = vi.fn();
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => createClient(),
@@ -26,7 +30,6 @@ function client(user: { id: string } | null, profile: unknown = null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  pathname = "/";
 });
 
 describe("useViewer", () => {
@@ -61,9 +64,11 @@ describe("useViewer", () => {
     expect(profileQuery).toHaveBeenCalledWith("u1");
   });
 
-  it("checks again after navigating, so a login done on another page shows up", async () => {
+  it("checks again when the re-check key (the header's path) changes", async () => {
     createClient.mockReturnValue(client(null));
-    const { result, rerender } = renderHook(() => useViewer());
+    const { result, rerender } = renderHook(({ key }) => useViewer(key), {
+      initialProps: { key: "/" },
+    });
     await waitFor(() => expect(result.current).toEqual({ status: "guest" }));
     createClient.mockReturnValue(
       client(
@@ -71,8 +76,7 @@ describe("useViewer", () => {
         { display_name: null, avatar_url: null, role: "user" },
       ),
     );
-    pathname = "/admin";
-    rerender();
+    rerender({ key: "/admin" });
     await waitFor(() =>
       expect(result.current).toMatchObject({
         status: "user",

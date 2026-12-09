@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AccountMenu } from "@/components/account/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SITE_NAME } from "@/lib/site";
@@ -22,7 +23,10 @@ export function SiteHeader() {
           </Link>
         ))}
         <ThemeToggle />
-        <AccountMenu />
+        {/* Reads the URL: outside Suspense it would block prerendering of every dynamic page. */}
+        <Suspense fallback={null}>
+          <AccountMenu />
+        </Suspense>
       </nav>
     </header>
   );

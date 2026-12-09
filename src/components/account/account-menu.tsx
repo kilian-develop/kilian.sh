@@ -17,9 +17,10 @@ import { useViewer } from "./use-viewer";
 /** Pages that need a login; logging out there goes home instead of staying. */
 const PRIVATE_PREFIXES = ["/admin", "/preview"];
 
+/** Reads the URL, so it must sit inside <Suspense> (see SiteHeader). */
 export function AccountMenu() {
-  const viewer = useViewer();
   const pathname = usePathname();
+  const viewer = useViewer(pathname);
   const router = useRouter();
 
   if (viewer.status === "loading") return null;
