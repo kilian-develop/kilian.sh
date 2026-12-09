@@ -28,7 +28,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 p-4">
-        <Suspense fallback={<p className="text-muted-foreground">불러오는 중...</p>}>
+        <Suspense
+          fallback={<p className="text-muted-foreground">불러오는 중...</p>}
+        >
           <AdminGate>{children}</AdminGate>
         </Suspense>
       </main>

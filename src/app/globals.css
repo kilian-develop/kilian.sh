@@ -129,3 +129,38 @@
     @apply font-sans;
   }
 }
+/* ─── Tiptap editor ───────────────────────────────────────── */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+
+.tiptap img.ProseMirror-selectednode {
+  outline: 2px solid var(--ring);
+}
+
+/* lowlight (highlight.js classes) — used in the editor and rendered posts */
+.prose pre code .hljs-comment,
+.prose pre code .hljs-quote {
+  color: #8b949e;
+}
+.prose pre code .hljs-keyword,
+.prose pre code .hljs-selector-tag,
+.prose pre code .hljs-built_in {
+  color: #ff7b72;
+}
+.prose pre code .hljs-string,
+.prose pre code .hljs-attr {
+  color: #a5d6ff;
+}
+.prose pre code .hljs-number,
+.prose pre code .hljs-literal {
+  color: #79c0ff;
+}
+.prose pre code .hljs-title,
+.prose pre code .hljs-function {
+  color: #d2a8ff;
+}

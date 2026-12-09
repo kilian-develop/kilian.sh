@@ -11,12 +11,18 @@ describe("ThemeToggle", () => {
         <ThemeToggle />
       </ThemeProvider>,
     );
-    expect(screen.getByRole("button", { name: /테마 전환/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /테마 전환/ }),
+    ).toBeInTheDocument();
   });
 
   it("switches the document to dark mode when clicked from light", async () => {
     render(
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem={false}
+      >
         <ThemeToggle />
       </ThemeProvider>,
     );

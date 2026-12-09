@@ -1,0 +1,125 @@
+"use client";
+
+import type { Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
+import {
+  BoldIcon,
+  CodeSquareIcon,
+  Heading2Icon,
+  Heading3Icon,
+  ImageIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListIcon,
+  QuoteIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type Item = {
+  label: string;
+  icon: LucideIcon;
+  run: (editor: Editor) => void;
+  isActive?: (editor: Editor) => boolean;
+};
+
+const ITEMS: Item[] = [
+  {
+    label: "굵게",
+    icon: BoldIcon,
+    run: (e) => e.chain().focus().toggleBold().run(),
+    isActive: (e) => e.isActive("bold"),
+  },
+  {
+    label: "기울임",
+    icon: ItalicIcon,
+    run: (e) => e.chain().focus().toggleItalic().run(),
+    isActive: (e) => e.isActive("italic"),
+  },
+  {
+    label: "제목 2",
+    icon: Heading2Icon,
+    run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run(),
+    isActive: (e) => e.isActive("heading", { level: 2 }),
+  },
+  {
+    label: "제목 3",
+    icon: Heading3Icon,
+    run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run(),
+    isActive: (e) => e.isActive("heading", { level: 3 }),
+  },
+  {
+    label: "글머리 목록",
+    icon: ListIcon,
+    run: (e) => e.chain().focus().toggleBulletList().run(),
+    isActive: (e) => e.isActive("bulletList"),
+  },
+  {
+    label: "인용",
+    icon: QuoteIcon,
+    run: (e) => e.chain().focus().toggleBlockquote().run(),
+    isActive: (e) => e.isActive("blockquote"),
+  },
+  {
+    label: "코드블록",
+    icon: CodeSquareIcon,
+    run: (e) => e.chain().focus().toggleCodeBlock().run(),
+    isActive: (e) => e.isActive("codeBlock"),
+  },
+  {
+    label: "링크",
+    icon: LinkIcon,
+    run: (e) => {
+      const previous = e.getAttributes("link").href as string | undefined;
+      const url = window.prompt("링크 주소", previous ?? "https://");
+      if (url === null) return;
+      if (url === "")
+        e.chain().focus().extendMarkRange("link").unsetLink().run();
+      else
+        e.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    },
+    isActive: (e) => e.isActive("link"),
+  },
+  {
+    label: "이미지",
+    icon: ImageIcon,
+    run: (e) => {
+      const src = window.prompt("이미지 주소");
+      if (src) e.chain().focus().setImage({ src }).run();
+    },
+  },
+];
+
+export function Toolbar({ editor }: { editor: Editor }) {
+  // Re-render only when the active marks change, not on every keystroke.
+  const active = useEditorState({
+    editor,
+    selector: ({ editor }) =>
+      ITEMS.map((item) => item.isActive?.(editor) ?? false),
+  });
+
+  return (
+    <div
+      role="toolbar"
+      aria-label="서식"
+      className="flex flex-wrap gap-1 border-b p-1"
+    >
+      {ITEMS.map((item, i) => (
+        <Button
+          key={item.label}
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={item.label}
+          aria-pressed={active[i]}
+          title={item.label}
+          className={cn(active[i] && "bg-accent text-accent-foreground")}
+          onClick={() => item.run(editor)}
+        >
+          <item.icon className="size-4" />
+        </Button>
+      ))}
+    </div>
+  );
+}

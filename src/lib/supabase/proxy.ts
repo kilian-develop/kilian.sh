@@ -4,7 +4,9 @@ import { resolveAdminRedirect } from "@/lib/auth/guard";
 import { getSupabaseEnv } from "./env";
 
 /** Refreshes the Supabase session cookie and guards /admin routes. */
-export async function updateSession(request: NextRequest): Promise<NextResponse> {
+export async function updateSession(
+  request: NextRequest,
+): Promise<NextResponse> {
   let response = NextResponse.next({ request });
   const env = getSupabaseEnv();
   let isLoggedIn = false;
@@ -16,12 +18,16 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
           return request.cookies.getAll();
         },
         setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
           response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
-          Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
+          Object.entries(headers).forEach(([key, value]) =>
+            response.headers.set(key, value),
+          );
         },
       },
     });

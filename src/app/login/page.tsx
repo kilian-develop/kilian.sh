@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "로그인" };
 
-async function LoginFormWithNext({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+async function LoginFormWithNext({
+  searchParams,
+}: Pick<PageProps<"/login">, "searchParams">) {
   const { next } = await searchParams;
   return <LoginForm next={typeof next === "string" ? next : null} />;
 }
