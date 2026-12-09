@@ -79,6 +79,24 @@ describe("renderPostHtml — code", () => {
   });
 });
 
+describe("renderPostHtml — review fixes", () => {
+  it("keeps non-breaking spaces in highlighted code as spaces, not &nbsp; text", () => {
+    const out = renderPostHtml(
+      '<pre><code class="language-java">int&nbsp;a;</code></pre>',
+    );
+    expect(out).not.toContain("&amp;nbsp;");
+    expect(out).toContain("\u00a0");
+  });
+
+  it("turns code blocks nested in lists into figures too", () => {
+    const out = renderPostHtml(
+      '<ul><li><p>a</p><pre><code class="language-java">int a;</code></pre></li></ul>',
+    );
+    expect(out).toContain('<li><p>a</p><figure class="code">');
+    expect(out).toContain("<figcaption><span>java</span>");
+  });
+});
+
 describe("renderPostHtml — passthrough", () => {
   it("returns HTML without notes or code unchanged", () => {
     const html =

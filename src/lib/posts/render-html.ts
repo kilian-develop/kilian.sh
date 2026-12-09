@@ -10,6 +10,7 @@ import { common, createLowlight } from "lowlight";
 
 const lowlight = createLowlight(common);
 
+const CODE_BLOCK = /<pre\b[^>]*><code\b[^>]*>[\s\S]*?<\/code><\/pre>/g;
 const FOOTNOTE = /<span\b([^>]*\bdata-footnote\b[^>]*)><\/span>/g;
 const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)>/g;
@@ -35,6 +36,11 @@ function escapeText(text: string): string {
 
 function decodeText(html: string): string {
   return html
+    .replace(/&nbsp;/g, "\u00a0")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n: string) =>
+      String.fromCodePoint(parseInt(n, 16)),
+    )
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -120,8 +126,11 @@ function renderCode(block: string): string {
 export function renderPostHtml(html: string): string {
   let n = 0;
   return topLevelBlocks(html)
-    .map(({ html: block, tag }) => {
+    .map(({ html, tag }) => {
+      let block = html;
       if (tag === "pre") return renderCode(block);
+      // Code nested in lists or quotes gets the same figure.
+      if (block.includes("<pre")) block = block.replace(CODE_BLOCK, renderCode);
       if (!block.includes("data-footnote")) return block;
 
       if (tag === "p") {
