@@ -31,7 +31,7 @@ export async function PreviewContent({ params }: PreviewProps) {
     <article>
       <aside
         role="note"
-        className="border-rule text-ink-2 mb-10 max-w-[640px] border-y py-3 font-sans text-sm"
+        className="border-rule text-ink-2 max-w-measure mb-10 border-y py-3 font-sans text-sm"
       >
         {post.status === "published" ? (
           <>

@@ -20,7 +20,7 @@ function SearchForm({ q }: { q: string }) {
     <form
       action="/search"
       method="get"
-      className="mb-10 flex max-w-[640px] flex-col gap-2 font-sans"
+      className="max-w-measure mb-10 flex flex-col gap-2 font-sans"
     >
       <label htmlFor="q" className="text-ink-2 text-sm">
         검색어

@@ -87,7 +87,7 @@ export default async function PostPage({
       {(older || newer) && (
         <nav
           aria-label="이전 글과 다음 글"
-          className="border-rule mt-16 flex max-w-[640px] justify-between gap-6 border-t pt-5 text-base leading-relaxed"
+          className="border-rule max-w-measure mt-16 flex justify-between gap-6 border-t pt-5 text-base leading-relaxed"
         >
           {older && (
             <NeighborLink

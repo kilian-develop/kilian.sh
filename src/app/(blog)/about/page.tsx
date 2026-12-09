@@ -12,7 +12,7 @@ export default async function AboutPage() {
 
   return (
     <article>
-      <h1 className="mb-14 max-w-[640px] text-[28px] leading-[1.4] font-bold sm:text-[34px]">
+      <h1 className="max-w-measure mb-14 text-[28px] leading-[1.4] font-bold sm:text-[34px]">
         {about.title}
       </h1>
       <PostBody html={about.content_html} />

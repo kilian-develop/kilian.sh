@@ -11,7 +11,7 @@ export function PostHeader({
   post: Pick<Post, "title" | "published_at" | "tags">;
 }) {
   return (
-    <header className="mb-14 max-w-[640px]">
+    <header className="max-w-measure mb-14">
       <h1 className="mb-4 text-[28px] leading-[1.4] font-bold tracking-[-0.01em] sm:text-[34px]">
         {post.title}
       </h1>
