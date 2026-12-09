@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderPostHtml } from "./render-html";
+import { postToc, renderPostHtml } from "./render-html";
 
 const fn = (text: string) =>
   `<span data-text="${text}" data-footnote="" title="${text}"></span>`;
@@ -100,7 +100,7 @@ describe("renderPostHtml — review fixes", () => {
 describe("renderPostHtml — passthrough", () => {
   it("returns HTML without notes or code unchanged", () => {
     const html =
-      '<h2>T</h2><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul><img src="x.png">';
+      '<blockquote><p>q</p></blockquote><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul><img src="x.png">';
     expect(renderPostHtml(html)).toBe(html);
   });
 });
@@ -146,5 +146,29 @@ describe("renderPostHtml code file name", () => {
     );
     expect(html).toContain('<figure class="code"');
     expect(html).toContain('<div class="sidenote-row"><p>뒤');
+  });
+});
+
+describe("renderPostHtml — heading anchors", () => {
+  const html =
+    "<h2>문제: 거절할 줄</h2><p>x</p><h3>A &amp; B</h3><h2>문제: 거절할 줄</h2><h2><strong></strong></h2>";
+
+  it("gives top-level h2 and h3 ids from their text, unique per post", () => {
+    expect(renderPostHtml(html)).toBe(
+      '<h2 id="문제-거절할-줄">문제: 거절할 줄</h2><p>x</p><h3 id="a-b">A &amp; B</h3>' +
+        '<h2 id="문제-거절할-줄-2">문제: 거절할 줄</h2><h2 id="section-4"><strong></strong></h2>',
+    );
+  });
+
+  it("lists the same headings as a table of contents", () => {
+    expect(postToc(html)).toEqual([
+      { id: "문제-거절할-줄", text: "문제: 거절할 줄", level: 2 },
+      { id: "a-b", text: "A & B", level: 3 },
+      { id: "문제-거절할-줄-2", text: "문제: 거절할 줄", level: 2 },
+    ]);
+  });
+
+  it("leaves headings that already carry attributes alone", () => {
+    expect(renderPostHtml('<h2 class="x">T</h2>')).toBe('<h2 class="x">T</h2>');
   });
 });
