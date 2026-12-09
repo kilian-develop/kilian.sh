@@ -142,6 +142,22 @@ Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 �
 - 미리보기 이미지: 사이트 기본은 `/opengraph-image`, 글마다 `/og/posts/<slug>`에서 제목으로 만들어집니다.
 - **Google Search Console**: 속성을 추가하고 HTML 태그 방식의 `content` 값을 `GOOGLE_SITE_VERIFICATION` 환경 변수(Vercel)에 넣어 배포한 뒤 확인합니다. 그다음 **Sitemaps** 메뉴에 `sitemap.xml`을 제출합니다.
 
+## 구글 로그인
+
+로그인 화면의 "구글로 로그인"은 Supabase Auth의 Google 로그인을 씁니다. 관리자와 독자가 같은 버튼을 쓰고, 관리자인지는 `profiles.role`로 구분합니다. 처음 로그인한 구글 계정은 일반 사용자(`user`)로 만들어집니다.
+
+켜는 방법:
+
+1. Supabase 대시보드 → Authentication → Sign In / Providers → **Google**을 엽니다. 화면에 나오는 **Callback URL**을 복사해 둡니다.
+2. [Google Cloud Console](https://console.cloud.google.com/) → API 및 서비스 → OAuth 동의 화면을 만들고(외부, 앱 이름·지원 이메일), 사용자 인증 정보 → **OAuth 클라이언트 ID**(웹 애플리케이션)를 만듭니다.
+   - 승인된 리디렉션 URI: 1번에서 복사한 Callback URL
+3. 만들어진 클라이언트 ID와 클라이언트 보안 비밀번호를 Supabase의 Google 설정에 넣고 켭니다.
+4. Supabase → Authentication → URL Configuration → **Redirect URLs**에 사이트의 콜백 주소를 추가합니다.
+   - `http://localhost:3000/auth/callback`
+   - `https://kilian.sh/auth/callback`
+
+관리자 계정과 같은 이메일의 구글 계정으로 로그인하면, Supabase가 같은 사용자로 묶어 관리자 권한이 그대로 유지됩니다(이메일이 인증된 경우).
+
 ## 권한 규칙 (RLS)
 
 - 발행된 글은 누구나 읽을 수 있고, 임시저장 글은 관리자만 봅니다.
