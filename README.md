@@ -24,6 +24,7 @@ npm run test:db    # DB 마이그레이션 + RLS 권한 검증 (Docker 불필요
 npm run lint
 npm run typecheck
 npm run build
+npm run mcp:blog   # MCP 서버 (보통 Claude Code가 직접 실행)
 ```
 
 Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안내가 뜨고, `/admin`은 로그인 페이지로 이동합니다.
@@ -59,6 +60,9 @@ src/
   app/
     (blog)/              공개 영역: 홈, posts/[slug], topics/[tag], archive, search, about, 404
     admin/               관리자: 대시보드, posts/new, about (proxy 로그인 확인 + AdminGate 관리자 role 확인)
+    api/revalidate/      관리자 토큰으로 글 캐시 비우기 (MCP용)
+    og/posts/[slug]/     글 미리보기 이미지
+    sitemap.ts, robots.ts, opengraph-image.tsx
     feed.xml/            RSS 2.0 피드
     login/               로그인 화면과 signIn/signOut 액션
   components/
@@ -67,10 +71,14 @@ src/
     post/                글 본문(여백 주석, 코드 figure, 복사), 글 목록, 주제 탭
   lib/
     auth/                관리자 경로 보호, 안전한 리다이렉트, 로그인 스키마
-    posts/               slug, 입력 스키마, 조회 함수, 태그·이전/다음·검색 규칙, 본문 HTML 후처리
+    posts/               slug, 입력 스키마, 조회·저장 함수, 태그·이전/다음·검색 규칙, 본문 HTML 후처리
+    posts/markdown/      마크다운 ↔ 에디터 문서 변환 (MCP용)
+    mcp/                 MCP 도구 로직
+    seo/                 메타데이터, JSON-LD, 미리보기 이미지
     supabase/            server/client/public 클라이언트, proxy 세션 갱신
   stores/                Zustand 스토어
   proxy.ts               Next 16 proxy (구 middleware)
+mcp/blog/server.mts     Claude Code용 MCP 서버 (stdio)
 supabase/
   migrations/            스키마와 RLS
   tests/rls.check.mjs    PGlite RLS 검증
@@ -85,6 +93,43 @@ supabase/
 - **RSS**: `/feed.xml` (최근 20개). 사이트 주소는 기본 `https://kilian.sh`이고 `NEXT_PUBLIC_SITE_URL`로 바꿀 수 있습니다.
 - **홈 소개 문구**: `src/lib/site.ts`의 `SITE_INTRO`를 고칩니다.
 
+## MCP로 글쓰기 (Claude Code)
+
+Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 글을 만들고 고칠 수 있습니다. 서버는 내 컴퓨터에서 돌고(`mcp/blog/server.mts`), 관리자 계정으로 Supabase에 로그인해서 웹 관리자와 같은 규칙으로 저장합니다.
+
+1. `.env.local`에 관리자 계정을 넣습니다(git에 올라가지 않습니다. 배포 환경 변수에는 넣지 마세요).
+   ```bash
+   BLOG_ADMIN_EMAIL=...
+   BLOG_ADMIN_PASSWORD=...
+   ```
+2. 이 폴더에서 Claude Code를 열면 `.mcp.json`의 `blog` 서버를 쓸지 묻습니다. 승인하면 끝입니다. (`/mcp`로 상태 확인)
+3. 글을 공개해도 바로 사이트에 보이도록, 저장 후 사이트의 `/api/revalidate`를 호출해 캐시를 비웁니다. 그래서 사이트(`NEXT_PUBLIC_SITE_URL`, 기본 `https://kilian.sh`)에 이 기능이 배포되어 있어야 합니다. 실패해도 글은 저장되고 "반영이 늦을 수 있음" 경고가 나옵니다.
+
+| 도구 | 하는 일 |
+|---|---|
+| `list_posts`, `list_tags` | 글 목록, 쓰고 있는 태그 |
+| `get_post` | 글을 마크다운으로 읽기 (고치기 전에 먼저 읽습니다) |
+| `create_post` | 새 글. 기본은 **초안**, `publish: true`면 바로 공개 |
+| `update_post` | **초안**만 고치기 |
+| `update_published_post` | **공개된 글** 고치기 (바로 반영) |
+| `publish_post` | 초안 공개 |
+| `get_about`, `update_about` | 소개 페이지 읽기/쓰기 (쓰면 바로 반영) |
+
+**사이트를 바로 바꾸는 도구** `create_post`(publish 옵션 때문에), `update_published_post`, `publish_post`, `update_about`는 Claude Code의 "항상 허용"에 넣지 마세요. 그래야 실행할 때마다 확인을 받습니다. 나머지는 허용해도 됩니다.
+
+마크다운 표기:
+- 여백 주석: `문장^[주석 내용]` (주석 안의 `]`는 `\]`)
+- 코드 파일명: ```` ```java title="A.java" ````
+- 이미지: URL만 (`![설명](https://...)`). 파일 업로드는 안 됩니다.
+- 표와 HTML은 에디터에 없어서 텍스트로 들어가고 경고가 나옵니다. 밑줄은 마크다운으로 못 옮겨 글자만 남습니다.
+
+## SEO
+
+- `/sitemap.xml`(홈, 글 목록, 소개, 공개 글, 주제), `/robots.txt`(`/admin`, `/login`, `/search` 제외)를 자동으로 만듭니다.
+- 페이지마다 대표 주소(canonical), 링크 미리보기(Open Graph, Twitter 카드)를 넣고, 글에는 검색엔진용 글 정보(JSON-LD `BlogPosting`)를 넣습니다. 검색 결과 페이지는 검색엔진에 노출하지 않습니다.
+- 미리보기 이미지: 사이트 기본은 `/opengraph-image`, 글마다 `/og/posts/<slug>`에서 제목으로 만들어집니다.
+- **Google Search Console**: 속성을 추가하고 HTML 태그 방식의 `content` 값을 `GOOGLE_SITE_VERIFICATION` 환경 변수(Vercel)에 넣어 배포한 뒤 확인합니다. 그다음 **Sitemaps** 메뉴에 `sitemap.xml`을 제출합니다.
+
 ## 권한 규칙 (RLS)
 
 - 발행된 글은 누구나 읽을 수 있고, 임시저장 글은 관리자만 봅니다.
@@ -97,5 +142,4 @@ supabase/
 - 글 목록 관리와 수정 화면 (`/admin/posts/[id]/edit`). 지금은 새 글 작성 화면에서 임시저장 → 다시 저장 → 발행까지만 됩니다.
 - 에디터에서 이미지 파일 업로드 (현재는 이미지 URL 입력)
 - 댓글 UI, GitHub/Google 소셜 로그인 (Supabase Auth → Providers에서 활성화)
-- sitemap, OG 이미지
 - Vercel 배포 (환경 변수 두 개 설정)
