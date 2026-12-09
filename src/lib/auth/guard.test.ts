@@ -42,6 +42,19 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/\\evil.example.com")).toBe("/admin");
   });
 
+  it("falls back to /admin for a tab-smuggled protocol-relative URL", () => {
+    expect(safeRedirectPath("/\t/evil.example.com")).toBe("/admin");
+  });
+
+  it("falls back to /admin for newline-smuggled URLs", () => {
+    expect(safeRedirectPath("/\n/evil.example.com")).toBe("/admin");
+    expect(safeRedirectPath("/\r/evil.example.com")).toBe("/admin");
+  });
+
+  it("keeps the query string of an internal path", () => {
+    expect(safeRedirectPath("/admin/posts?tab=draft")).toBe("/admin/posts?tab=draft");
+  });
+
   it("falls back to /admin when missing", () => {
     expect(safeRedirectPath(null)).toBe("/admin");
   });

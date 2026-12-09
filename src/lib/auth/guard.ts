@@ -15,13 +15,16 @@ export function resolveAdminRedirect(
 
 /** Only allows same-origin relative paths, to prevent open redirects after login. */
 export function safeRedirectPath(next: string | null | undefined): string {
-  if (
-    !next ||
-    !next.startsWith("/") ||
-    next.startsWith("//") ||
-    next.includes("\\")
-  ) {
+  if (!next || !next.startsWith("/")) return ADMIN_PREFIX;
+  // Parse the way a browser would: it strips tabs/newlines and treats "\\" like "/",
+  // so "/\t/evil.com" or "/\\evil.com" resolve to another origin and are rejected.
+  const base = "http://same-origin.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
     return ADMIN_PREFIX;
   }
-  return next;
+  if (url.origin !== base) return ADMIN_PREFIX;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
