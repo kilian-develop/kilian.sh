@@ -10,7 +10,9 @@ import {
   ImageIcon,
   ItalicIcon,
   LinkIcon,
+  FileCodeIcon,
   ListIcon,
+  MessageSquareTextIcon,
   QuoteIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +24,7 @@ type Item = {
   icon: LucideIcon;
   run: (editor: Editor) => void;
   isActive?: (editor: Editor) => boolean;
+  isEnabled?: (editor: Editor) => boolean;
 };
 
 const ITEMS: Item[] = [
@@ -68,6 +71,31 @@ const ITEMS: Item[] = [
     isActive: (e) => e.isActive("codeBlock"),
   },
   {
+    label: "코드 파일명",
+    icon: FileCodeIcon,
+    run: (e) => {
+      const previous = e.getAttributes("codeBlock").filename as string | null;
+      const filename = window.prompt(
+        "파일명 (비우면 언어 이름 표시)",
+        previous ?? "",
+      );
+      if (filename === null) return;
+      e.chain()
+        .focus()
+        .updateAttributes("codeBlock", { filename: filename.trim() || null })
+        .run();
+    },
+    isEnabled: (e) => e.isActive("codeBlock"),
+  },
+  {
+    label: "각주",
+    icon: MessageSquareTextIcon,
+    run: (e) => {
+      const text = window.prompt("여백에 표시할 주석 (텍스트만)");
+      if (text?.trim()) e.chain().focus().insertFootnote(text.trim()).run();
+    },
+  },
+  {
     label: "링크",
     icon: LinkIcon,
     run: (e) => {
@@ -96,7 +124,10 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const active = useEditorState({
     editor,
     selector: ({ editor }) =>
-      ITEMS.map((item) => item.isActive?.(editor) ?? false),
+      ITEMS.map((item) => ({
+        active: item.isActive?.(editor) ?? false,
+        enabled: item.isEnabled?.(editor) ?? true,
+      })),
   });
 
   return (
@@ -112,9 +143,10 @@ export function Toolbar({ editor }: { editor: Editor }) {
           variant="ghost"
           size="icon"
           aria-label={item.label}
-          aria-pressed={active[i]}
+          aria-pressed={active[i].active}
+          disabled={!active[i].enabled}
           title={item.label}
-          className={cn(active[i] && "bg-accent text-accent-foreground")}
+          className={cn(active[i].active && "bg-accent text-accent-foreground")}
           onClick={() => item.run(editor)}
         >
           <item.icon className="size-4" />

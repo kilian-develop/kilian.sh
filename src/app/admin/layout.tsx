@@ -10,11 +10,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="flex flex-1 flex-col">
       <header className="border-b">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
-          <Link href="/admin" className="font-semibold">
+          <Link href="/admin" className="font-serif font-bold no-underline">
             관리자
           </Link>
           <nav className="flex gap-3 text-sm">
             <Link href="/admin/posts/new">새 글</Link>
+            <Link href="/admin/about">소개 수정</Link>
             <Link href="/">블로그 보기</Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">

@@ -52,7 +52,9 @@ describe("safeRedirectPath", () => {
   });
 
   it("keeps the query string of an internal path", () => {
-    expect(safeRedirectPath("/admin/posts?tab=draft")).toBe("/admin/posts?tab=draft");
+    expect(safeRedirectPath("/admin/posts?tab=draft")).toBe(
+      "/admin/posts?tab=draft",
+    );
   });
 
   it("falls back to /admin when missing", () => {

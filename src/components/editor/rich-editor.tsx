@@ -1,14 +1,12 @@
 "use client";
 
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { common, createLowlight } from "lowlight";
+import { CodeBlock } from "./code-block";
+import { Footnote } from "./footnote";
 import { Toolbar } from "./toolbar";
-
-const lowlight = createLowlight(common);
 
 type RichEditorProps = {
   value?: JSONContent;
@@ -29,17 +27,19 @@ export function RichEditor({
         codeBlock: false,
         link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
       }),
-      CodeBlockLowlight.configure({ lowlight }),
+      CodeBlock,
+      Footnote,
       Image,
       Placeholder.configure({ placeholder }),
     ],
     content: value,
     editorProps: {
       attributes: {
-        class:
-          "prose prose-neutral dark:prose-invert max-w-none min-h-80 px-4 py-3 focus:outline-none",
+        class: "post-body min-h-80 px-4 py-3 focus:outline-none",
       },
     },
+    // Report the starting document too, so saving without edits keeps existing content.
+    onCreate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
     onUpdate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
   });
 

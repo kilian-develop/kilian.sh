@@ -24,9 +24,11 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+      <Card className="border-rule-strong w-full max-w-sm border-t ring-0">
         <CardHeader>
-          <CardTitle>관리자 로그인</CardTitle>
+          <CardTitle className="font-serif text-xl font-bold">
+            관리자 로그인
+          </CardTitle>
           <CardDescription>
             {configured
               ? "글을 쓰고 관리하려면 로그인하세요."

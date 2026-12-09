@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { renderPostHtml } from "./render-html";
+
+const fn = (text: string) =>
+  `<span data-text="${text}" data-footnote="" title="${text}"></span>`;
+
+describe("renderPostHtml — sidenotes", () => {
+  it("moves a paragraph's notes into a margin column, numbered in order", () => {
+    const out = renderPostHtml(`<p>A${fn("one")} B${fn("two")}</p>`);
+    expect(out.match(/class="sidenote-row"/g)).toHaveLength(1);
+    expect(out).toContain('<sup class="fn-ref">1</sup>');
+    expect(out).toContain('<sup class="fn-ref">2</sup>');
+    expect(out).toContain(
+      '<aside class="sidenotes"><p><b>1</b>one</p><p><b>2</b>two</p></aside>',
+    );
+    expect(out).not.toContain("data-footnote");
+  });
+
+  it("keeps numbering across paragraphs", () => {
+    const out = renderPostHtml(`<p>a${fn("x")}</p><p>b${fn("y")}</p>`);
+    expect(out).toContain("<b>1</b>x");
+    expect(out).toContain("<b>2</b>y");
+  });
+
+  it("shows notes outside top-level paragraphs inline", () => {
+    const out = renderPostHtml(`<ul><li><p>item${fn("inner")}</p></li></ul>`);
+    expect(out).not.toContain("sidenote-row");
+    expect(out).toContain(
+      '<sup class="fn-ref">1</sup><span class="sidenote-inline"><b>1</b>inner</span>',
+    );
+  });
+
+  it("does not double-escape note text", () => {
+    const out = renderPostHtml(`<p>a${fn("Retry &amp; CB")}</p>`);
+    expect(out).toContain("<b>1</b>Retry &amp; CB</p>");
+  });
+});
+
+describe("renderPostHtml — code", () => {
+  it("wraps code in a figure with file name caption and copy button", () => {
+    const out = renderPostHtml(
+      '<pre data-filename="A.java"><code class="language-java">int a;</code></pre>',
+    );
+    expect(out).toContain('<figure class="code">');
+    expect(out).toContain("<figcaption><span>A.java</span>");
+    expect(out).toContain(
+      '<button type="button" data-copy="">복사하기</button>',
+    );
+  });
+
+  it("falls back to the language name", () => {
+    const out = renderPostHtml(
+      '<pre><code class="language-java">int a;</code></pre>',
+    );
+    expect(out).toContain("<figcaption><span>java</span>");
+  });
+
+  it("numbers lines, ignoring one trailing newline", () => {
+    const out = renderPostHtml("<pre><code>a\nb\nc\n</code></pre>");
+    expect(out).toContain(
+      '<span class="gutter" aria-hidden="true">1\n2\n3</span>',
+    );
+  });
+
+  it("highlights keywords and keeps escaped text escaped", () => {
+    const out = renderPostHtml(
+      '<pre><code class="language-java">return a &lt; b;</code></pre>',
+    );
+    expect(out).toContain('<span class="hljs-keyword">return</span>');
+    expect(out).toContain("&lt;");
+    expect(out).not.toMatch(/a < b/);
+  });
+
+  it("leaves unknown languages as plain escaped text", () => {
+    const out = renderPostHtml(
+      '<pre><code class="language-nope">x &amp; y</code></pre>',
+    );
+    expect(out).toContain('<code class="language-nope">x &amp; y</code>');
+  });
+});
+
+describe("renderPostHtml — review fixes", () => {
+  it("keeps non-breaking spaces in highlighted code as spaces, not &nbsp; text", () => {
+    const out = renderPostHtml(
+      '<pre><code class="language-java">int&nbsp;a;</code></pre>',
+    );
+    expect(out).not.toContain("&amp;nbsp;");
+    expect(out).toContain("\u00a0");
+  });
+
+  it("turns code blocks nested in lists into figures too", () => {
+    const out = renderPostHtml(
+      '<ul><li><p>a</p><pre><code class="language-java">int a;</code></pre></li></ul>',
+    );
+    expect(out).toContain('<li><p>a</p><figure class="code">');
+    expect(out).toContain("<figcaption><span>java</span>");
+  });
+});
+
+describe("renderPostHtml — passthrough", () => {
+  it("returns HTML without notes or code unchanged", () => {
+    const html =
+      '<h2>T</h2><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul><img src="x.png">';
+    expect(renderPostHtml(html)).toBe(html);
+  });
+});

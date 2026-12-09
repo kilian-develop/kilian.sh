@@ -57,6 +57,15 @@ check("admin sees drafts too", r.ok && r.rows.length === 2, r);
 r = await as("authenticated", USER, "update public.posts set title='hacked'");
 check("non-admin update affects 0 rows", r.ok && r.affected === 0, r);
 
+r = await as("authenticated", ADMIN, "update public.posts set tags = array['Spring','Kafka'] where slug='pub'");
+check("admin can set tags", r.ok && r.affected === 1, r);
+r = await as("anon", null, "select tags from public.posts where slug='pub'");
+check("anon reads tags of published posts", r.ok && JSON.stringify(r.rows[0]?.tags) === '["Spring","Kafka"]', r);
+r = await as("authenticated", ADMIN, "update public.posts set tags = array['1','2','3','4','5','6','7','8','9','10','11'] where slug='pub'");
+check("more than 10 tags rejected", !r.ok, r);
+r = await as("authenticated", USER, "update public.posts set tags = array['x']");
+check("non-admin cannot change tags", r.ok && r.affected === 0, r);
+
 const pub = (await db.query("select id from public.posts where slug='pub'")).rows[0].id;
 const draft = (await db.query("select id from public.posts where slug='draft'")).rows[0].id;
 r = await as("authenticated", USER, `insert into public.comments (post_id, body) values ('${pub}', 'hi')`);

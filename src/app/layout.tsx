@@ -1,21 +1,43 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
+import {
+  IBM_Plex_Mono,
+  Noto_Sans_KR,
+  Noto_Serif_KR,
+  Source_Serif_4,
+} from "next/font/google";
 import { Providers } from "@/components/providers";
+import { SITE_INTRO, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
+const sourceSerif = Source_Serif_4({
+  variable: "--font-source-serif",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+
+// Korean glyphs: next/font splits the file by unicode-range, so no Korean subset is needed.
+const notoSerifKr = Noto_Serif_KR({
+  variable: "--font-noto-serif-kr",
+  weight: ["400", "600", "700"],
+  preload: false,
+});
+
 const notoSansKr = Noto_Sans_KR({
-  variable: "--font-sans",
+  variable: "--font-noto-sans-kr",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  weight: ["400", "500"],
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: { default: "블로그", template: "%s | 블로그" },
-  description: "개인 블로그",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_INTRO,
+  alternates: { types: { "application/rss+xml": "/feed.xml" } },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ko"
       suppressHydrationWarning
-      className={`${notoSansKr.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sourceSerif.variable} ${notoSerifKr.variable} ${notoSansKr.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>

@@ -1,60 +1,119 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment } from "react";
+import { PostBody } from "@/components/post/post-body";
+import { decodeParam } from "@/lib/decode-param";
 import { formatDate } from "@/lib/format-date";
-import { getPublishedPost } from "@/lib/posts/queries";
+import { findNeighbors } from "@/lib/posts/neighbors";
+import {
+  getPublishedPost,
+  getPublishedPosts,
+  type PostSummary,
+} from "@/lib/posts/queries";
+import { topicHref } from "@/lib/posts/tags";
 
-function decodeSlug(slug: string): string {
-  try {
-    return decodeURIComponent(slug);
-  } catch {
-    return slug;
-  }
+// Unknown slugs render fully before responding, so notFound() yields a real 404 status.
+export const ensureStatic = "navigation";
+
+/** Must return at least one param with Cache Components; "_" is never a valid slug and 404s. */
+export async function generateStaticParams() {
+  const result = await getPublishedPosts();
+  const slugs = result.status === "ok" ? result.posts.map((p) => p.slug) : [];
+  return slugs.length ? slugs.map((slug) => ({ slug })) : [{ slug: "_" }];
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/posts/[slug]">): Promise<Metadata> {
-  const post = await getPublishedPost(decodeSlug((await params).slug));
+  const post = await getPublishedPost(decodeParam((await params).slug));
   return post
     ? { title: post.title, description: post.excerpt ?? undefined }
     : {};
 }
 
-async function PostBody({
-  params,
-}: Pick<PageProps<"/posts/[slug]">, "params">) {
-  const post = await getPublishedPost(decodeSlug((await params).slug));
-  if (!post) notFound();
-
+function NeighborLink({
+  label,
+  post,
+  align,
+}: {
+  label: string;
+  post: PostSummary;
+  align: "left" | "right";
+}) {
   return (
-    <article className="grid gap-6">
-      <header className="grid gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{post.title}</h1>
-        {post.published_at && (
-          <time
-            dateTime={post.published_at}
-            className="text-muted-foreground text-sm"
-          >
-            {formatDate(post.published_at)}
-          </time>
-        )}
-      </header>
-      {/* content_html is written only by admins (RLS), via the Tiptap editor. */}
-      <div
-        className="prose prose-neutral dark:prose-invert max-w-none"
-        dangerouslySetInnerHTML={{ __html: post.content_html }}
-      />
-    </article>
+    <span
+      className={`flex flex-col gap-0.5 ${align === "right" ? "ml-auto text-right" : ""}`}
+    >
+      <span className="text-ink-3 font-sans text-xs">{label}</span>
+      <Link href={`/posts/${encodeURIComponent(post.slug)}`}>{post.title}</Link>
+    </span>
   );
 }
 
-export default function PostPage({ params }: PageProps<"/posts/[slug]">) {
+export default async function PostPage({
+  params,
+}: Pick<PageProps<"/posts/[slug]">, "params">) {
+  const slug = decodeParam((await params).slug);
+  const [post, list] = await Promise.all([
+    getPublishedPost(slug),
+    getPublishedPosts(),
+  ]);
+  if (!post) notFound();
+
+  const { tag, older, newer } =
+    list.status === "ok"
+      ? findNeighbors(list.posts, post)
+      : { tag: null, older: null, newer: null };
+  const prefix = tag ? `${tag}의 ` : "";
+
   return (
-    <Suspense
-      fallback={<p className="text-muted-foreground">불러오는 중...</p>}
-    >
-      <PostBody params={params} />
-    </Suspense>
+    <article>
+      <header className="mb-14 max-w-[640px]">
+        <h1 className="mb-4 text-[28px] leading-[1.4] font-bold tracking-[-0.01em] sm:text-[34px]">
+          {post.title}
+        </h1>
+        <p className="text-ink-3 text-[15px]">
+          {post.published_at && (
+            <time dateTime={post.published_at}>
+              {formatDate(post.published_at)}
+            </time>
+          )}
+          {post.tags.length > 0 && " · "}
+          {post.tags.map((t, i) => (
+            <Fragment key={t}>
+              {i > 0 && ", "}
+              <Link href={topicHref(t)} className="text-ink-3">
+                {t}
+              </Link>
+            </Fragment>
+          ))}
+        </p>
+      </header>
+
+      <PostBody html={post.content_html} />
+
+      {(older || newer) && (
+        <nav
+          aria-label="이전 글과 다음 글"
+          className="border-rule mt-16 flex max-w-[640px] justify-between gap-6 border-t pt-5 text-base leading-relaxed"
+        >
+          {older && (
+            <NeighborLink
+              label={`${prefix}이전 글`}
+              post={older}
+              align="left"
+            />
+          )}
+          {newer && (
+            <NeighborLink
+              label={`${prefix}다음 글`}
+              post={newer}
+              align="right"
+            />
+          )}
+        </nav>
+      )}
+    </article>
   );
 }

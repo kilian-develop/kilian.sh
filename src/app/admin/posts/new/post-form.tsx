@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PostStatus } from "@/types/database";
 import { slugify } from "@/lib/posts/slugify";
+import { parseTagInput } from "@/lib/posts/tags";
 import { savePost } from "../actions";
 
 export function PostForm() {
@@ -17,6 +18,7 @@ export function PostForm() {
   const [isPending, startTransition] = useTransition();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [tags, setTags] = useState("");
   const slugEdited = useRef(false);
   // Set after the first successful save, so later saves update the same post instead of inserting.
   const postId = useRef<string | undefined>(undefined);
@@ -39,6 +41,7 @@ export function PostForm() {
           content: body.current.json,
           contentHtml: body.current.html,
           status,
+          tags: parseTagInput(tags),
         },
         postId.current,
       );
@@ -77,6 +80,19 @@ export function PostForm() {
           }}
         />
         <p className="text-muted-foreground text-xs">/posts/{slug || "주소"}</p>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="tags">태그</Label>
+        <Input
+          id="tags"
+          value={tags}
+          placeholder="Spring, Kafka"
+          aria-describedby="tags-help"
+          onChange={(e) => setTags(e.target.value)}
+        />
+        <p id="tags-help" className="text-muted-foreground text-xs">
+          쉼표로 구분, 최대 10개. 첫 번째 태그가 이전/다음 글의 기준이 됩니다.
+        </p>
       </div>
       <RichEditor onChange={(json, html) => (body.current = { json, html })} />
       <div className="flex justify-end gap-2">
