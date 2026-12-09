@@ -70,7 +70,7 @@ export default async function PostPage({
   return (
     <article>
       <header className="mb-14 max-w-[640px]">
-        <h1 className="mb-4 text-[34px] leading-[1.4] font-bold tracking-[-0.01em]">
+        <h1 className="mb-4 text-[28px] leading-[1.4] font-bold tracking-[-0.01em] sm:text-[34px]">
           {post.title}
         </h1>
         <p className="text-ink-3 text-[15px]">
