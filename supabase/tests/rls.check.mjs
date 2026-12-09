@@ -1,10 +1,14 @@
 // RLS 검증: PGlite에 Supabase의 auth/storage 스키마를 흉내 내고 마이그레이션을 적용한 뒤 권한 규칙을 확인한다.
 // 실행: npm run test:db  (Docker 불필요)
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const db = new PGlite();
-const migration = readFileSync(new URL("../migrations/20261209000000_init.sql", import.meta.url), "utf8");
+const migrationsDir = new URL("../migrations/", import.meta.url);
+const migrations = readdirSync(migrationsDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(new URL(f, migrationsDir), "utf8"));
 const ADMIN = "00000000-0000-0000-0000-000000000001";
 const USER = "00000000-0000-0000-0000-000000000002";
 
@@ -19,9 +23,10 @@ await db.exec(`
   alter table storage.objects enable row level security;
   grant usage on schema public, auth, storage to anon, authenticated;
   grant execute on all functions in schema auth to anon, authenticated;
-  alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+  -- New Supabase projects no longer auto-grant table privileges to anon/authenticated,
+  -- so migrations must grant explicitly. Do not add default privileges here.
 `);
-await db.exec(migration);
+for (const sql of migrations) await db.exec(sql);
 await db.exec(`
   grant select, insert, update, delete on storage.objects to anon, authenticated;
   grant usage on all sequences in schema storage to anon, authenticated;
