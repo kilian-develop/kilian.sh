@@ -98,9 +98,9 @@ describe("renderPostHtml — review fixes", () => {
 });
 
 describe("renderPostHtml — passthrough", () => {
-  it("returns HTML without notes or code unchanged", () => {
+  it("returns HTML without notes, code or images unchanged", () => {
     const html =
-      '<blockquote><p>q</p></blockquote><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul><img src="x.png">';
+      '<blockquote><p>q</p></blockquote><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul>';
     expect(renderPostHtml(html)).toBe(html);
   });
 });
@@ -170,5 +170,23 @@ describe("renderPostHtml — heading anchors", () => {
 
   it("leaves headings that already carry attributes alone", () => {
     expect(renderPostHtml('<h2 class="x">T</h2>')).toBe('<h2 class="x">T</h2>');
+  });
+});
+
+describe("images", () => {
+  it("load lazily and decode off the main thread, keeping their size", () => {
+    expect(
+      renderPostHtml(
+        '<p>a</p><img src="https://x/a.png" alt="a" width="10" height="5">',
+      ),
+    ).toBe(
+      '<p>a</p><img src="https://x/a.png" alt="a" width="10" height="5" loading="lazy" decoding="async">',
+    );
+  });
+
+  it("keeps a loading attribute that is already there", () => {
+    expect(renderPostHtml('<img src="a" loading="eager">')).toBe(
+      '<img src="a" loading="eager" decoding="async">',
+    );
   });
 });
