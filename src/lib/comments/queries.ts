@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { commentsTag } from "./cache-tags";
 import { buildThread, type CommentThread } from "./thread";
@@ -24,6 +24,8 @@ export async function getCommentThread(postId: string): Promise<CommentThread> {
     .eq("post_id", postId)
     .order("created_at", { ascending: true });
   if (error || !rows) {
+    // Retry soon rather than pinning an empty list (e.g. deployed before the migration ran).
+    cacheLife("minutes");
     console.error(`댓글을 불러오지 못했습니다: ${error?.message}`);
     return EMPTY;
   }

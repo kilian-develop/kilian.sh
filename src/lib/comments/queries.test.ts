@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const cacheTag = vi.fn();
+const cacheLife = vi.fn();
 vi.mock("next/cache", () => ({
   cacheTag: (t: string) => cacheTag(t),
-  cacheLife: () => {},
+  cacheLife: (p: string) => cacheLife(p),
 }));
 const createPublicClient = vi.fn();
 vi.mock("@/lib/supabase/public", () => ({
@@ -90,5 +91,15 @@ describe("getCommentThread", () => {
       comments: [],
       count: 0,
     });
+  });
+
+  it("keeps a failed read only briefly, so a hiccup does not hide comments for long", async () => {
+    commentsError = { message: "timeout" };
+    await getCommentThread("post-1");
+    expect(cacheLife).toHaveBeenCalledWith("minutes");
+    cacheLife.mockClear();
+    commentsError = null;
+    await getCommentThread("post-1");
+    expect(cacheLife).not.toHaveBeenCalled();
   });
 });
