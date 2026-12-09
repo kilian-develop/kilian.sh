@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format-date";
-import { getDraftSummaries } from "@/lib/posts/preview";
+import { getAdminPostSummaries } from "@/lib/posts/preview";
 
 export default async function AdminHomePage() {
-  const drafts = await getDraftSummaries();
+  const posts = await getAdminPostSummaries();
   return (
     <div className="grid gap-8">
       <div className="grid gap-4">
@@ -27,21 +27,40 @@ export default async function AdminHomePage() {
       </div>
 
       <section className="grid gap-3">
-        <h2 className="font-serif text-lg font-bold">초안</h2>
-        {drafts.length === 0 ? (
-          <p className="text-muted-foreground">초안이 없습니다.</p>
+        <h2 className="font-serif text-lg font-bold">글</h2>
+        {posts.length === 0 ? (
+          <p className="text-muted-foreground">아직 글이 없습니다.</p>
         ) : (
-          <ul className="grid gap-2">
-            {drafts.map((d) => (
-              <li key={d.slug} className="flex items-baseline gap-3">
-                <Link href={`/preview/${encodeURIComponent(d.slug)}`}>
-                  {d.title}
-                </Link>
-                <span className="text-muted-foreground text-sm">
-                  {formatDate(d.updated_at)} 수정
-                </span>
-              </li>
-            ))}
+          <ul className="divide-border grid divide-y">
+            {posts.map((post) => {
+              const published = post.status === "published";
+              const slug = encodeURIComponent(post.slug);
+              return (
+                <li
+                  key={post.id}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5"
+                >
+                  <span
+                    className={`rounded border px-1.5 text-xs ${published ? "border-foreground" : "text-muted-foreground"}`}
+                  >
+                    {published ? "공개" : "초안"}
+                  </span>
+                  <Link href={`/admin/posts/${post.id}/edit`}>
+                    {post.title}
+                  </Link>
+                  <span className="text-muted-foreground text-sm">
+                    {formatDate(post.updated_at)} 수정
+                  </span>
+                  <Link
+                    href={published ? `/posts/${slug}` : `/preview/${slug}`}
+                    aria-label={`${post.title} ${published ? "보기" : "미리보기"}`}
+                    className="text-muted-foreground ml-auto text-sm"
+                  >
+                    {published ? "보기" : "미리보기"}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
