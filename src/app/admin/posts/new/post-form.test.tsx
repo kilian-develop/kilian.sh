@@ -78,4 +78,16 @@ describe("PostForm", () => {
       "draft-1",
     );
   });
+
+  it("sends tags parsed from the comma-separated input", async () => {
+    savePost.mockResolvedValue({ ok: true, slug: "hello", id: "1" });
+    render(<PostForm />);
+    await userEvent.type(screen.getByLabelText("제목"), "Hello");
+    await userEvent.type(screen.getByLabelText("태그"), "Spring, MSA, spring");
+    await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+    expect(savePost).toHaveBeenCalledWith(
+      expect.objectContaining({ tags: ["Spring", "MSA"] }),
+      undefined,
+    );
+  });
 });

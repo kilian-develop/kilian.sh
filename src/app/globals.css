@@ -178,3 +178,19 @@
 .prose pre code .hljs-function {
   color: #d2a8ff;
 }
+
+/* Footnote marker inside the editor (the saved HTML has an empty span) */
+.tiptap span[data-footnote]::after {
+  content: "주";
+  margin: 0 2px;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  vertical-align: super;
+  color: var(--ink-2);
+  cursor: help;
+}
+.tiptap span[data-footnote].ProseMirror-selectednode::after {
+  border-color: var(--ink);
+}

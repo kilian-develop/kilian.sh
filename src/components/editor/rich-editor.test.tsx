@@ -28,6 +28,7 @@ describe("RichEditor", () => {
       "코드블록",
       "링크",
       "이미지",
+      "각주",
     ]) {
       expect(await screen.findByRole("button", { name })).toBeInTheDocument();
     }
