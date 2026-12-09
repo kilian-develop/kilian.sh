@@ -124,13 +124,14 @@ Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 �
 | `update_published_post` | **공개된 글** 고치기 (바로 반영) |
 | `publish_post` | 초안 공개 |
 | `get_about`, `update_about` | 소개 페이지 읽기/쓰기 (쓰면 바로 반영) |
+| `upload_image` | 내 컴퓨터의 이미지(png·jpg·gif·webp, 10MB 이하)를 `post-images/<slug>/`에 올리고 주소를 돌려줌. 같은 이름은 덮어쓰지 않고 번호를 붙임 |
 
 **사이트를 바로 바꾸는 도구** `create_post`(publish 옵션 때문에), `update_published_post`, `publish_post`, `update_about`는 Claude Code의 "항상 허용"에 넣지 마세요. 그래야 실행할 때마다 확인을 받습니다. 나머지는 허용해도 됩니다.
 
 마크다운 표기:
 - 여백 주석: `문장^[주석 내용]` (주석 안의 `]`는 `\]`)
 - 코드 파일명: ```` ```java title="A.java" ````
-- 이미지: URL만 (`![설명](https://...)`). 파일 업로드는 안 됩니다.
+- 이미지: URL로 넣습니다 (`![설명](https://...)`). 내 컴퓨터의 그림은 `upload_image`로 먼저 올리면 주소를 돌려줍니다. 저장소가 공개라서 초안의 그림도 주소를 알면 볼 수 있습니다. SVG는 스크립트가 들어갈 수 있어 받지 않습니다.
 - 표와 HTML은 에디터에 없어서 텍스트로 들어가고 경고가 나옵니다. 밑줄은 마크다운으로 못 옮겨 글자만 남습니다.
 
 ## SEO

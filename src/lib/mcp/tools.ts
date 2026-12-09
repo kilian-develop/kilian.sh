@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { uploadImage } from "@/lib/mcp/upload-image";
 import { docToMarkdown } from "@/lib/posts/markdown/from-doc";
 import { markdownToDoc } from "@/lib/posts/markdown/to-doc";
 import {
@@ -220,6 +221,26 @@ export function createBlogTools({
       const warnings: string[] = [];
       await refreshSite(warnings);
       return { ok: true, text: `공개했습니다: ${postUrl(slug)}`, warnings };
+    },
+
+    async upload_image({
+      path,
+      slug,
+      alt = "",
+    }: {
+      path: string;
+      slug?: string;
+      alt?: string;
+    }): Promise<ToolResult> {
+      const result = await uploadImage(supabase, { path, slug });
+      if (!result.ok) return fail(result.error);
+      const markdown = `![${alt.replace(/[[\]]/g, "")}](${result.url})`;
+      return {
+        ok: true,
+        text: `이미지를 올렸습니다: ${result.url}\n본문에 넣기: ${markdown}`,
+        data: { url: result.url, markdown },
+        warnings: [],
+      };
     },
 
     async get_about(): Promise<ToolResult> {
