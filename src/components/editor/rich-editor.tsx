@@ -38,6 +38,8 @@ export function RichEditor({
         class: "post-body min-h-80 px-4 py-3 focus:outline-none",
       },
     },
+    // Report the starting document too, so saving without edits keeps existing content.
+    onCreate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
     onUpdate: ({ editor }) => onChange(editor.getJSON(), editor.getHTML()),
   });
 
