@@ -28,7 +28,14 @@ const { default: ArchivePage } = await import("./archive/page");
 const { SearchResults } = await import("./search/page");
 
 function summary(slug: string, date: string, tags: string[]): PostSummary {
-  return { slug, title: `T-${slug}`, excerpt: null, published_at: date, updated_at: date, tags };
+  return {
+    slug,
+    title: `T-${slug}`,
+    excerpt: null,
+    published_at: date,
+    updated_at: date,
+    tags,
+  };
 }
 function full(s: PostSummary): Post {
   return {
@@ -150,5 +157,26 @@ describe("search results", () => {
       screen.getByText("제목이나 요약에 들어간 단어로 글을 찾습니다."),
     ).toBeInTheDocument();
     expect(searchPosts).not.toHaveBeenCalled();
+  });
+});
+
+describe("SEO metadata", () => {
+  it("marks the search page noindex", async () => {
+    const { metadata } = await import("./search/page");
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it("gives a post a canonical url and article open graph", async () => {
+    const { generateMetadata } = await import("./posts/[slug]/page");
+    getPublishedPost.mockResolvedValue(
+      full(summary("첫 글", "2025-12-03T00:00:00Z", ["Java"])),
+    );
+    const m = await generateMetadata({
+      params: Promise.resolve({ slug: encodeURIComponent("첫 글") }),
+    } as never);
+    expect(m.alternates?.canonical).toBe(
+      `/posts/${encodeURIComponent("첫 글")}`,
+    );
+    expect(m.openGraph).toMatchObject({ type: "article", tags: ["Java"] });
   });
 });

@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { SITE_INTRO, SITE_NAME } from "@/lib/site";
+
+export const RSS_ALTERNATE = { "application/rss+xml": "/feed.xml" } as const;
+
+export const SITE_OPEN_GRAPH = {
+  siteName: SITE_NAME,
+  locale: "ko_KR",
+  type: "website",
+} as const;
+
+/**
+ * Metadata for a public page. Child segments replace `alternates` and `openGraph`
+ * wholesale, so every page repeats the RSS link and the site-wide Open Graph values.
+ * `path` is the encoded, site-relative path (metadataBase makes it absolute).
+ */
+export function pageMetadata(
+  path: string,
+  {
+    title,
+    description,
+    openGraph,
+  }: {
+    title?: string;
+    description?: string;
+    openGraph?: NonNullable<Metadata["openGraph"]>;
+  } = {},
+): Metadata {
+  return {
+    ...(title ? { title } : {}),
+    ...(description ? { description } : {}),
+    alternates: { canonical: path, types: RSS_ALTERNATE },
+    openGraph: {
+      ...SITE_OPEN_GRAPH,
+      url: path,
+      title: title ?? SITE_NAME,
+      description: description ?? SITE_INTRO,
+      ...openGraph,
+    },
+  };
+}

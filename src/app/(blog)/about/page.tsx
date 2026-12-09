@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 import { EmptyState } from "@/components/post/empty-state";
 import { PostBody } from "@/components/post/post-body";
 import { getAboutPost } from "@/lib/posts/queries";
 
-export const metadata: Metadata = { title: "소개" };
+export const metadata: Metadata = pageMetadata("/about", { title: "소개" });
 
 export default async function AboutPage() {
   const about = await getAboutPost();

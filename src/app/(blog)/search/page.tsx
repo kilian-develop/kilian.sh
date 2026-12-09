@@ -4,7 +4,10 @@ import { EmptyState } from "@/components/post/empty-state";
 import { PostList } from "@/components/post/post-list";
 import { searchPosts } from "@/lib/posts/queries";
 
-export const metadata: Metadata = { title: "검색" };
+export const metadata: Metadata = {
+  title: "검색",
+  robots: { index: false, follow: true },
+};
 
 type SearchProps = Pick<PageProps<"/search">, "searchParams">;
 
