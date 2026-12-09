@@ -11,12 +11,14 @@ export default async function AdminHomePage() {
         <h1 className="font-serif text-2xl font-bold">대시보드</h1>
         <div className="flex gap-2">
           <Button
+            nativeButton={false}
             render={<Link href="/admin/posts/new" className="no-underline" />}
           >
             새 글 쓰기
           </Button>
           <Button
             variant="outline"
+            nativeButton={false}
             render={<Link href="/admin/about" className="no-underline" />}
           >
             소개 수정
