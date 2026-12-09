@@ -97,12 +97,22 @@ supabase/
 
 Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 글을 만들고 고칠 수 있습니다. 서버는 내 컴퓨터에서 돌고(`mcp/blog/server.mts`), 관리자 계정으로 Supabase에 로그인해서 웹 관리자와 같은 규칙으로 저장합니다.
 
-1. `.env.local`에 관리자 계정을 넣습니다(git에 올라가지 않습니다. 배포 환경 변수에는 넣지 마세요).
+1. 의존성을 설치하고(`npm install`), `.env.local`에 관리자 계정을 넣습니다. git에 올라가지 않습니다. 배포 환경 변수에는 넣지 마세요. `NEXT_PUBLIC_SITE_URL`을 localhost로 두면 운영 사이트 캐시가 비워지지 않으니 비워 두세요.
    ```bash
    BLOG_ADMIN_EMAIL=...
    BLOG_ADMIN_PASSWORD=...
    ```
-2. 이 폴더에서 Claude Code를 열면 `.mcp.json`의 `blog` 서버를 쓸지 묻습니다. 승인하면 끝입니다. (`/mcp`로 상태 확인)
+2. Claude Code에 연결합니다. 둘 중 하나를 고릅니다.
+   - **이 프로젝트에서만**: 이 폴더에서 Claude Code를 열면 `.mcp.json`의 `blog` 서버를 쓸지 묻습니다. 승인하면 끝입니다.
+   - **어느 폴더에서나(전역)**: 한 번 등록합니다. 경로는 이 저장소 위치로 바꿉니다.
+     ```bash
+     claude mcp add --scope user blog -- npm run --silent --prefix /path/to/blog mcp:blog
+     claude mcp list                          # blog가 보이면 등록됨
+     claude mcp remove --scope user blog      # 지울 때
+     ```
+     서버는 어디서 실행되든 저장소의 `.env.local`을 읽습니다. 저장소 폴더 안에서는 `.mcp.json`의 같은 이름 서버도 보이니, 그때 묻는 승인은 거절해도 됩니다.
+
+   연결 후 Claude Code에서 `/mcp`로 `blog`가 연결됐는지 확인하고, "블로그 글 목록 보여줘"로 시험합니다. 계정 정보가 없거나 틀리면 그 내용이 오류로 나옵니다.
 3. 글을 공개해도 바로 사이트에 보이도록, 저장 후 사이트의 `/api/revalidate`를 호출해 캐시를 비웁니다. 그래서 사이트(`NEXT_PUBLIC_SITE_URL`, 기본 `https://kilian.sh`)에 이 기능이 배포되어 있어야 합니다. 실패해도 글은 저장되고 "반영이 늦을 수 있음" 경고가 나옵니다.
 
 | 도구 | 하는 일 |
