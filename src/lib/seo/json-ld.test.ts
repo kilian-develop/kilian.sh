@@ -33,7 +33,7 @@ describe("blogPostingJsonLd", () => {
       keywords: "Java, JPA",
       url,
       mainEntityOfPage: url,
-      image: `${url}/opengraph-image`,
+      image: `https://kilian.sh/og/posts/${encodeURIComponent("첫 글")}`,
     });
   });
 });
@@ -51,6 +51,7 @@ describe("pageMetadata", () => {
       type: "website",
       url: "/archive",
       title: "글 목록",
+      images: ["/opengraph-image"],
     });
   });
 });

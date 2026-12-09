@@ -1,4 +1,5 @@
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { postOgImagePath } from "./page-metadata";
 import type { Post } from "@/types/database";
 
 /** JSON for a <script> body: `<` is escaped so a value cannot close the tag. */
@@ -20,6 +21,6 @@ export function blogPostingJsonLd(
     keywords: post.tags.join(", "),
     url,
     mainEntityOfPage: url,
-    image: `${url}/opengraph-image`,
+    image: `${SITE_URL}${postOgImagePath(post.slug)}`,
   };
 }

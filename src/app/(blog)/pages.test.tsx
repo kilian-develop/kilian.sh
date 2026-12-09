@@ -177,6 +177,10 @@ describe("SEO metadata", () => {
     expect(m.alternates?.canonical).toBe(
       `/posts/${encodeURIComponent("첫 글")}`,
     );
-    expect(m.openGraph).toMatchObject({ type: "article", tags: ["Java"] });
+    expect(m.openGraph).toMatchObject({
+      type: "article",
+      tags: ["Java"],
+      images: [`/og/posts/${encodeURIComponent("첫 글")}`],
+    });
   });
 });

@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { SITE_INTRO, SITE_NAME } from "@/lib/site";
 
+export const SITE_OG_IMAGE = "/opengraph-image";
+
+export function postOgImagePath(slug: string): string {
+  return `/og/posts/${encodeURIComponent(slug)}`;
+}
+
 export const RSS_ALTERNATE = { "application/rss+xml": "/feed.xml" } as const;
 
 export const SITE_OPEN_GRAPH = {
@@ -12,6 +18,7 @@ export const SITE_OPEN_GRAPH = {
 /**
  * Metadata for a public page. Child segments replace `alternates` and `openGraph`
  * wholesale, so every page repeats the RSS link and the site-wide Open Graph values.
+ * Images are set explicitly: a page-level openGraph drops file-based images.
  * `path` is the encoded, site-relative path (metadataBase makes it absolute).
  */
 export function pageMetadata(
@@ -35,6 +42,7 @@ export function pageMetadata(
       url: path,
       title: title ?? SITE_NAME,
       description: description ?? SITE_INTRO,
+      images: [SITE_OG_IMAGE],
       ...openGraph,
     },
   };
