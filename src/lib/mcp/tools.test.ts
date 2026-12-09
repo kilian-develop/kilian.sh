@@ -169,6 +169,36 @@ describe("blog MCP tools", () => {
     });
   });
 
+  it("puts posts in a series, keeps it when left out, and shows it in get_post", async () => {
+    const { tools, db } = setup();
+    await tools.create_post({
+      title: "새 글",
+      markdown: "본문",
+      slug: "new",
+      series: "캐시",
+      seriesOrder: 1,
+    });
+    expect(db.rows.find((r) => r.slug === "new")).toMatchObject({
+      series: "캐시",
+      series_order: 1,
+    });
+    await tools.update_post({ slug: "new", title: "새 제목" });
+    expect(db.rows.find((r) => r.slug === "new")).toMatchObject({
+      series: "캐시",
+      series_order: 1,
+    });
+    const read = await tools.get_post({ slug: "new" });
+    expect(read.ok && read.data).toMatchObject({
+      series: "캐시",
+      series_order: 1,
+    });
+    await tools.update_post({ slug: "new", series: null, seriesOrder: null });
+    expect(db.rows.find((r) => r.slug === "new")).toMatchObject({
+      series: null,
+      series_order: null,
+    });
+  });
+
   it("update_post keeps the body when no markdown is given", async () => {
     const before = s.db.rows.find((p) => p.slug === "draft-1")!.content_html;
     ok(await s.tools.update_post({ slug: "draft-1", tags: ["Go"] }));

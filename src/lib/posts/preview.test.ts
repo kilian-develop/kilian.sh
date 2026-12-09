@@ -7,7 +7,8 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: () => createClient(),
 }));
 
-const { getPostForPreview, getDraftSummaries } = await import("./preview");
+const { getPostForPreview, getAdminPostSummaries, getPostForEdit } =
+  await import("./preview");
 
 function client({ user = true, admin = true } = {}) {
   const db = fakePostsDb([
@@ -71,10 +72,26 @@ describe("getPostForPreview", () => {
   });
 });
 
-describe("getDraftSummaries", () => {
-  it("lists drafts without the About page, last edited first", async () => {
+describe("getAdminPostSummaries", () => {
+  it("lists drafts and published posts without the About page, last edited first", async () => {
     createClient.mockResolvedValue(client());
-    const drafts = await getDraftSummaries();
-    expect(drafts.map((d) => d.slug)).toEqual(["d2", "d1"]);
+    const posts = await getAdminPostSummaries();
+    expect(posts.map((d) => [d.slug, d.status])).toEqual([
+      ["d2", "draft"],
+      ["d1", "draft"],
+      ["p1", "published"],
+    ]);
+    expect(posts[0]).toHaveProperty("id");
+  });
+});
+
+describe("getPostForEdit", () => {
+  it("returns any post by id, but never the About page", async () => {
+    createClient.mockResolvedValue(client());
+    // fakePostsDb numbers ids in order: d1, d2, p1, about
+    expect((await getPostForEdit("id-3"))?.title).toBe("공개");
+    expect((await getPostForEdit("id-1"))?.status).toBe("draft");
+    expect(await getPostForEdit("id-4")).toBeNull();
+    expect(await getPostForEdit("missing")).toBeNull();
   });
 });

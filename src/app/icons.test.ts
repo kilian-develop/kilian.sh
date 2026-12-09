@@ -23,6 +23,8 @@ describe("site icons", () => {
 
   it("has a 512 px icon and a 180 px Apple touch icon", () => {
     expect(pngSize(readFileSync(join(app, "icon.png")))).toEqual([512, 512]);
-    expect(pngSize(readFileSync(join(app, "apple-icon.png")))).toEqual([180, 180]);
+    expect(pngSize(readFileSync(join(app, "apple-icon.png")))).toEqual([
+      180, 180,
+    ]);
   });
 });

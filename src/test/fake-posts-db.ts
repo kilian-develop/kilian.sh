@@ -9,7 +9,7 @@ type Result = {
 
 /**
  * In-memory stand-in for `supabase.from("posts")`, covering the query-builder calls
- * this app makes: select / insert / update with eq, neq, is, in, order, single, maybeSingle.
+ * this app makes: select / insert / update / delete with eq, neq, is, in, order, single, maybeSingle.
  * Unique slug is enforced (error 23505), like the real table.
  */
 export function fakePostsDb(initial: Partial<Row>[] = []) {
@@ -29,6 +29,8 @@ export function fakePostsDb(initial: Partial<Row>[] = []) {
       status: r.status ?? "draft",
       published_at: r.published_at ?? null,
       tags: r.tags ?? [],
+      series: r.series ?? null,
+      series_order: r.series_order ?? null,
       created_at: r.created_at ?? "2025-01-01T00:00:00Z",
       updated_at: r.updated_at ?? "2025-01-01T00:00:00Z",
     } as Row;
@@ -43,7 +45,10 @@ export function fakePostsDb(initial: Partial<Row>[] = []) {
     return out;
   }
 
-  function query(kind: "select" | "insert" | "update", payload?: Partial<Row>) {
+  function query(
+    kind: "select" | "insert" | "update" | "delete",
+    payload?: Partial<Row>,
+  ) {
     const filters: Filter[] = [];
     let columns: string | null = kind === "select" ? "*" : null;
     let mode: "many" | "single" | "maybe" = "many";
@@ -59,6 +64,9 @@ export function fakePostsDb(initial: Partial<Row>[] = []) {
         return shape([row]);
       }
       const matched = rows.filter((r) => filters.every((f) => f(r)));
+      if (kind === "delete") {
+        for (const r of matched) rows.splice(rows.indexOf(r), 1);
+      }
       if (kind === "update") {
         if (
           payload!.slug &&
@@ -142,6 +150,7 @@ export function fakePostsDb(initial: Partial<Row>[] = []) {
         select: (cols?: string) => query("select").select(cols),
         insert: (row: Partial<Row>) => query("insert", row),
         update: (row: Partial<Row>) => query("update", row),
+        delete: () => query("delete"),
       };
     },
   };

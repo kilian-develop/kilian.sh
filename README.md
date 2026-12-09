@@ -170,6 +170,17 @@ Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 �
 - 댓글 목록은 글처럼 캐시되고, 사이트에서 쓰거나 지우면 바로 갱신됩니다. Supabase 대시보드에서 직접 지운 댓글은 캐시가 만료될 때(15분 안팎)까지 보일 수 있습니다.
 - 규칙은 DB가 강제합니다(`..._comment_replies.sql`의 트리거와 `delete_comment` 함수).
 
+### 새 댓글 메일 알림
+
+독자가 댓글이나 답글을 쓰면 [Resend](https://resend.com)로 메일을 보냅니다(관리자 본인 댓글은 제외). 환경변수가 없으면 꺼져 있습니다.
+
+1. Resend에 가입하고 **API Keys → Create API Key**(Sending access)로 키를 만듭니다.
+2. Vercel → Project → Settings → Environment Variables에 넣습니다. 키는 대화창이나 코드에 붙여 넣지 않습니다.
+   - `RESEND_API_KEY`: 만든 키
+   - `COMMENT_NOTIFY_TO`: 알림 받을 주소. 기본 발신 주소(`onboarding@resend.dev`)로는 **Resend 가입 이메일로만** 보낼 수 있습니다.
+   - `COMMENT_NOTIFY_FROM`(선택): Resend에서 도메인을 인증했다면 `kilian.sh <noreply@kilian.sh>`처럼 바꿉니다.
+3. 다시 배포하면 켜집니다. 메일 발송은 응답을 보낸 뒤에 해서, 실패해도 댓글 작성에는 영향이 없습니다.
+
 ## 권한 규칙 (RLS)
 
 - 발행된 글은 누구나 읽을 수 있고, 임시저장 글은 관리자만 봅니다.

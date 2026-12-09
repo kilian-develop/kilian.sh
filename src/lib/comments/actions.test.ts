@@ -7,6 +7,16 @@ const createClient = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createClient: () => createClient(),
 }));
+const later: (() => unknown)[] = [];
+vi.mock("next/server", () => ({
+  after: (fn: () => unknown) => later.push(fn),
+}));
+const notifyNewComment = vi.fn();
+let notifyConfig: object | null = { apiKey: "k", to: "me@x.test", from: "f" };
+vi.mock("./notify", () => ({
+  commentNotifyConfig: () => notifyConfig,
+  notifyNewComment: (...a: unknown[]) => notifyNewComment(...a),
+}));
 
 const { addComment, deleteComment } = await import("./actions");
 const { commentsTag } = await import("./cache-tags");
@@ -15,15 +25,68 @@ const insert = vi.fn();
 const rpc = vi.fn();
 let user: { id: string } | null = { id: "u1" };
 
+let commenterRole = "user";
+function row(data: unknown) {
+  const b = {
+    select: () => b,
+    eq: () => b,
+    maybeSingle: async () => ({ data, error: null }),
+  };
+  return b;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  later.length = 0;
   user = { id: "u1" };
+  commenterRole = "user";
+  notifyConfig = { apiKey: "k", to: "me@x.test", from: "f" };
   insert.mockResolvedValue({ error: null });
   rpc.mockResolvedValue({ error: null });
   createClient.mockResolvedValue({
     auth: { getUser: async () => ({ data: { user } }) },
-    from: () => ({ insert }),
+    from: (table: string) =>
+      table === "comments"
+        ? { insert }
+        : table === "posts"
+          ? row({ title: "동시성", slug: "동시성-제어" })
+          : row({ display_name: "독자", role: commenterRole }),
     rpc,
+  });
+});
+
+describe("new comment email", () => {
+  const run = async () => {
+    for (const fn of later) await fn();
+  };
+
+  it("emails the admin after the response, with the post, author and a link to the comments", async () => {
+    await addComment({ postId: "p1", parentId: "c1", body: " 답 " });
+    expect(notifyNewComment).not.toHaveBeenCalled();
+    await run();
+    expect(notifyNewComment).toHaveBeenCalledWith(
+      {
+        postTitle: "동시성",
+        postUrl: `https://kilian.sh/posts/${encodeURIComponent("동시성-제어")}#comments`,
+        authorName: "독자",
+        body: "답",
+        isReply: true,
+      },
+      notifyConfig,
+    );
+  });
+
+  it("stays quiet for the admin's own comments, when not configured, and when saving failed", async () => {
+    commenterRole = "admin";
+    await addComment({ postId: "p1", parentId: null, body: "x" });
+    notifyConfig = null;
+    commenterRole = "user";
+    await addComment({ postId: "p1", parentId: null, body: "x" });
+    notifyConfig = { apiKey: "k", to: "me", from: "f" };
+    insert.mockResolvedValue({ error: { code: "23514", message: "no" } });
+    await addComment({ postId: "p1", parentId: null, body: "x" });
+    await run();
+    expect(notifyNewComment).not.toHaveBeenCalled();
   });
 });
 

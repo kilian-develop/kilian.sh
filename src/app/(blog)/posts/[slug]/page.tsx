@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { PostBody } from "@/components/post/post-body";
 import { PostHeader } from "@/components/post/post-header";
+import { SeriesNav } from "@/components/post/series-nav";
 import { decodeParam } from "@/lib/decode-param";
 import { findNeighbors } from "@/lib/posts/neighbors";
 import {
@@ -82,6 +83,7 @@ export default async function PostPage({
     <article>
       <JsonLd data={blogPostingJsonLd(post)} />
       <PostHeader post={post} />
+      {post.series && <SeriesNav name={post.series} current={post.slug} />}
 
       <PostBody toc html={post.content_html} />
 
