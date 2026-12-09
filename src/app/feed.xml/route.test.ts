@@ -14,7 +14,8 @@ const post = (i: number) => ({
   title: `T${i}`,
   excerpt: null,
   published_at: "2025-12-03T00:00:00Z",
-  tags: [],
+  updated_at: "2025-12-03T00:00:00Z",
+  tags: [] as string[],
 });
 
 describe("GET /feed.xml", () => {

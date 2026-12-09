@@ -8,10 +8,10 @@ import { buildSearchFilter } from "./search";
 
 export type PostSummary = Pick<
   Post,
-  "slug" | "title" | "excerpt" | "published_at" | "tags"
+  "slug" | "title" | "excerpt" | "published_at" | "updated_at" | "tags"
 >;
 
-const SUMMARY_COLUMNS = "slug, title, excerpt, published_at, tags";
+const SUMMARY_COLUMNS = "slug, title, excerpt, published_at, updated_at, tags";
 
 export type PostsResult =
   | { status: "ok"; posts: PostSummary[] }

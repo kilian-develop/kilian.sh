@@ -28,7 +28,7 @@ const { default: ArchivePage } = await import("./archive/page");
 const { SearchResults } = await import("./search/page");
 
 function summary(slug: string, date: string, tags: string[]): PostSummary {
-  return { slug, title: `T-${slug}`, excerpt: null, published_at: date, tags };
+  return { slug, title: `T-${slug}`, excerpt: null, published_at: date, updated_at: date, tags };
 }
 function full(s: PostSummary): Post {
   return {
