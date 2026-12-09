@@ -4,6 +4,7 @@ import { common, createLowlight } from "lowlight";
  * Post-processes the HTML the Tiptap editor saved, at render time:
  *   - footnotes  → numbered sidenotes (shown under top-level paragraphs)
  *   - code       → figure with line numbers, syntax spans, caption and copy button
+ *   - h2, h3     → ids from their text, for the table of contents
  * The input is Tiptap output: well-formed, no nested <p>, code text entity-escaped.
  * That is what makes the regex-based scanning below safe.
  */
@@ -141,11 +142,63 @@ function renderCode(block: string): string {
   );
 }
 
+export type TocItem = { id: string; text: string; level: 2 | 3 };
+
+const HEADING = /^<h([23])>([\s\S]*)<\/h\1>$/;
+const ANY_TAG = new RegExp(`</?[a-zA-Z]${ATTRS}>`, "g");
+
+/** Keeps Hangul, letters, digits; spaces become "-". Safe inside an id attribute. */
+function headingSlug(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9가-힣\s-]/g, "")
+    .replace(/[\s-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Anchors for the top-level h2/h3 blocks, keyed by block index; ids are unique per post. */
+function headingAnchors(
+  blocks: { html: string; tag: string | null }[],
+): Map<number, TocItem> {
+  const anchors = new Map<number, TocItem>();
+  const used = new Map<string, number>();
+  let n = 0;
+  blocks.forEach(({ html, tag }, index) => {
+    if (tag !== "h2" && tag !== "h3") return;
+    const match = html.match(HEADING);
+    if (!match) return;
+    n++;
+    const text = decodeText(match[2].replace(ANY_TAG, "")).trim();
+    const base = headingSlug(text) || `section-${n}`;
+    const seen = used.get(base) ?? 0;
+    used.set(base, seen + 1);
+    anchors.set(index, {
+      id: seen ? `${base}-${seen + 1}` : base,
+      text,
+      level: match[1] === "2" ? 2 : 3,
+    });
+  });
+  return anchors;
+}
+
+/** The post's sections (top-level h2 and h3 with text), with the ids renderPostHtml gives them. */
+export function postToc(html: string): TocItem[] {
+  return [...headingAnchors(topLevelBlocks(html)).values()].filter(
+    (item) => item.text,
+  );
+}
+
 export function renderPostHtml(html: string): string {
   let n = 0;
-  return topLevelBlocks(html)
-    .map(({ html, tag }) => {
+  const blocks = topLevelBlocks(html);
+  const anchors = headingAnchors(blocks);
+  return blocks
+    .map(({ html, tag }, index) => {
       let block = html;
+      const anchor = anchors.get(index);
+      if (anchor)
+        block = block.replace(/^<h[23]/, (h) => `${h} id="${anchor.id}"`);
       if (tag === "pre") return renderCode(block);
       // Code nested in lists or quotes gets the same figure.
       if (block.includes("<pre")) block = block.replace(CODE_BLOCK, renderCode);
