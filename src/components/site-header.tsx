@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { SITE_NAME } from "@/lib/site";
+
+const NAV = [
+  { href: "/archive", label: "글 목록" },
+  { href: "/search", label: "검색" },
+  { href: "/about", label: "소개" },
+];
+
+export function SiteHeader() {
+  return (
+    <header className="mx-auto flex w-full max-w-[940px] flex-wrap items-baseline gap-x-6 gap-y-2 px-6 pt-12 sm:px-8">
+      <Link href="/" className="text-xl font-bold no-underline">
+        {SITE_NAME}
+      </Link>
+      <nav className="ml-auto flex items-center gap-5 text-base">
+        {NAV.map((item) => (
+          <Link key={item.href} href={item.href}>
+            {item.label}
+          </Link>
+        ))}
+        <ThemeToggle />
+      </nav>
+    </header>
+  );
+}

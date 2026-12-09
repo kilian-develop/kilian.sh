@@ -1,24 +1,10 @@
-import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteHeader } from "@/components/site-header";
 
-export default function BlogLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function BlogLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-3xl items-center px-4">
-          <Link href="/" className="font-semibold">
-            블로그
-          </Link>
-          <div className="ml-auto">
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+    <div className="flex flex-1 flex-col font-serif">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-[940px] flex-1 px-6 pt-14 pb-28 sm:px-8">
         {children}
       </main>
     </div>

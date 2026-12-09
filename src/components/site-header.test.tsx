@@ -1,0 +1,17 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/components/theme-toggle", () => ({ ThemeToggle: () => null }));
+const { SiteHeader } = await import("./site-header");
+
+describe("SiteHeader", () => {
+  it("links the site name home and lists archive, search and about", () => {
+    render(<SiteHeader />);
+    const href = (name: string) =>
+      screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("kilian.sh")).toBe("/");
+    expect(href("글 목록")).toBe("/archive");
+    expect(href("검색")).toBe("/search");
+    expect(href("소개")).toBe("/about");
+  });
+});
