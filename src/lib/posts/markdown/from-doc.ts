@@ -8,6 +8,7 @@ type Mark = NonNullable<JSONContent["marks"]>[number];
 const MARK_ORDER = ["link", "bold", "italic", "strike", "code"] as const;
 type KnownMark = (typeof MARK_ORDER)[number];
 
+const HEADING_BREAK_WARNING = "제목 안의 줄바꿈은 공백으로 바꿨습니다";
 const unknownNodeWarning = (type: string) =>
   `마크다운으로 바꿀 수 없는 요소(${type})는 텍스트만 넣었습니다`;
 const unknownMarkWarning = (type: string) =>
@@ -38,7 +39,7 @@ function block(node: JSONContent, warnings: Set<string>): string {
       return inline(node.content ?? [], warnings);
     case "heading": {
       const level = Number(node.attrs?.level ?? 1);
-      return `${"#".repeat(level)} ${inline(node.content ?? [], warnings)}`;
+      return `${"#".repeat(level)} ${inline(node.content ?? [], warnings, { heading: true })}`;
     }
     case "blockquote":
       return blocks(node.content ?? [], warnings)
@@ -128,7 +129,14 @@ function plainText(node: JSONContent): string {
 }
 
 /** Inline content with marks opened and closed as a stack, like prosemirror-markdown. */
-function inline(nodes: JSONContent[], warnings: Set<string>): string {
+function inline(
+  allNodes: JSONContent[],
+  warnings: Set<string>,
+  { heading = false } = {},
+): string {
+  // A trailing line break has no markdown form ("b\\" would read as a backslash).
+  const nodes = [...allNodes];
+  while (nodes.at(-1)?.type === "hardBreak") nodes.pop();
   let out = "";
   let open: Mark[] = [];
 
@@ -184,8 +192,12 @@ function inline(nodes: JSONContent[], warnings: Set<string>): string {
       out += opener(mark);
       open.push(mark);
     }
-    if (node.type === "hardBreak") out += "\\\n";
-    else if (node.type === "footnote")
+    if (node.type === "hardBreak") {
+      if (heading) {
+        warnings.add(HEADING_BREAK_WARNING);
+        out += " ";
+      } else out += "\\\n";
+    } else if (node.type === "footnote")
       out += `^[${escapeNote(String(node.attrs?.text ?? ""))}]`;
     else if (node.type === "image") out += image(node);
     else {

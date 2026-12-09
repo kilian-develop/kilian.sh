@@ -28,6 +28,9 @@ describe("docToMarkdown round trip", () => {
       '<ol start="3"><li><p>셋</p></li><li><p>넷</p></li></ol>',
     blockquote: "<blockquote><p>인용 첫 줄</p><p>둘째 문단</p></blockquote>",
     "rule and hard break": "<p>위</p><hr><p>한 줄<br>다음 줄</p>",
+    "image in a list item":
+      '<ul><li><p>항목</p><img src="https://x.dev/a.png" alt="a"></li></ul>',
+    "hard break inside marks": "<p><strong>굵은<br>줄</strong> 끝</p>",
     "markdown-looking text":
       "<p>* 별표 _밑줄_ # 샵 1. 번호 &gt; 꺾쇠 `틱` [괄호] ~~물결~~ &amp;amp; https://x.dev www.x.dev ^[아님]</p><p>- 대시</p><p>+ 플러스</p><p>---</p><p>2) 괄호번호</p>",
   };
@@ -59,6 +62,18 @@ describe("docToMarkdown output", () => {
   it("moves spaces at mark edges outside the markers", () => {
     const doc = editorDoc("<p>앞 <strong>굵게 </strong>뒤</p>");
     expect(docToMarkdown(doc).markdown).toBe("앞 **굵게** 뒤\n");
+  });
+
+  it("drops a line break at the end of a block instead of writing a backslash", () => {
+    const doc = editorDoc("<p>b<br></p>");
+    expect(docToMarkdown(doc).markdown).toBe("b\n");
+    expect(roundTrip(doc)).toEqual(editorDoc("<p>b</p>"));
+  });
+
+  it("turns a line break in a heading into a space and warns", () => {
+    const { markdown, warnings } = docToMarkdown(editorDoc("<h2>a<br>b</h2>"));
+    expect(markdown).toBe("## a b\n");
+    expect(warnings).toEqual(["제목 안의 줄바꿈은 공백으로 바꿨습니다"]);
   });
 
   it("keeps the text of an unknown node and warns", () => {

@@ -70,9 +70,15 @@ const marginNote: TokenizerAndRendererExtension = {
  * image; markdown can't write an empty paragraph, so drop them where the schema allows.
  */
 function dropEmptyParagraphs(node: JSONContent): JSONContent {
-  if (!node.content || node.type === "listItem") return node;
+  if (!node.content) return node;
+  // A list item must start with a paragraph, so its first child always stays.
+  const keepFirst = node.type === "listItem";
   const kept = node.content
-    .filter((c) => !(c.type === "paragraph" && !c.content?.length))
+    .filter(
+      (c, i) =>
+        (keepFirst && i === 0) ||
+        !(c.type === "paragraph" && !c.content?.length),
+    )
     .map(dropEmptyParagraphs);
   return { ...node, content: kept.length ? kept : node.content };
 }
