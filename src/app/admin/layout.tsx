@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { signOut } from "../login/actions";
+import { AdminGate } from "./admin-gate";
+
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
+          <Link href="/admin" className="font-semibold">
+            관리자
+          </Link>
+          <nav className="flex gap-3 text-sm">
+            <Link href="/admin/posts/new">새 글</Link>
+            <Link href="/">블로그 보기</Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <form action={signOut}>
+              <Button variant="outline" size="sm" type="submit">
+                로그아웃
+              </Button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4">
+        <Suspense fallback={<p className="text-muted-foreground">불러오는 중...</p>}>
+          <AdminGate>{children}</AdminGate>
+        </Suspense>
+      </main>
+    </div>
+  );
+}
