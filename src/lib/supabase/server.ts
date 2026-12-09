@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "@/types/database";
 import { getSupabaseEnv } from "./env";
 
 /** Server-side Supabase client, or null when Supabase is not configured. */
@@ -9,7 +10,7 @@ export async function createClient() {
   if (!env) return null;
 
   const cookieStore = await cookies();
-  return createServerClient(env.url, env.anonKey, {
+  return createServerClient<Database>(env.url, env.anonKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
