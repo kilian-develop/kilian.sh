@@ -10,7 +10,10 @@ export type PreviewResult =
   | { status: "forbidden" }
   | { status: "missing" };
 
-export type DraftSummary = Pick<Post, "slug" | "title" | "updated_at">;
+export type AdminPostSummary = Pick<
+  Post,
+  "id" | "slug" | "title" | "status" | "updated_at"
+>;
 
 /**
  * Any post (draft or published) for the admin's preview, read uncached with the admin's session.
@@ -30,17 +33,29 @@ export async function getPostForPreview(slug: string): Promise<PreviewResult> {
   return data ? { status: "ok", post: data } : { status: "missing" };
 }
 
-/** Drafts for the admin dashboard, last edited first (call behind the admin gate). */
-export async function getDraftSummaries(): Promise<DraftSummary[]> {
+/** Every post but the About page for the admin dashboard, last edited first (call behind the admin gate). */
+export async function getAdminPostSummaries(): Promise<AdminPostSummary[]> {
   const supabase = await createClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("posts")
-    .select("slug, title, updated_at")
-    .eq("status", "draft")
+    .select("id, slug, title, status, updated_at")
     .neq("slug", ABOUT_SLUG)
     .order("updated_at", { ascending: false });
-  if (error)
-    throw new Error(`초안 목록을 불러오지 못했습니다: ${error.message}`);
+  if (error) throw new Error(`글 목록을 불러오지 못했습니다: ${error.message}`);
   return data ?? [];
+}
+
+/** A post to edit in the admin, by id (the slug may change while editing); never the About page. */
+export async function getPostForEdit(id: string): Promise<Post | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("id", id)
+    .neq("slug", ABOUT_SLUG)
+    .maybeSingle();
+  if (error) throw new Error(`글을 불러오지 못했습니다: ${error.message}`);
+  return data;
 }

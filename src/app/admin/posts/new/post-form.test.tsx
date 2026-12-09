@@ -7,7 +7,9 @@ const push = vi.fn();
 vi.mock("../actions", () => ({
   savePost: (input: unknown, id?: string) => savePost(input, id),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh: vi.fn() }),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { PostForm } = await import("./post-form");
@@ -89,5 +91,61 @@ describe("PostForm", () => {
       expect.objectContaining({ tags: ["Spring", "MSA"] }),
       undefined,
     );
+  });
+
+  describe("editing an existing post", () => {
+    const initial = {
+      id: "p1",
+      title: "기존 글",
+      slug: "기존-글",
+      tags: ["Spring", "Redis"],
+      content: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "본문" }] },
+        ],
+      },
+      contentHtml: "<p>본문</p>",
+      status: "published" as const,
+    };
+
+    it("starts from the post's title, address and tags, and keeps the address in sync no more", async () => {
+      render(<PostForm initial={initial} />);
+      expect(screen.getByLabelText("제목")).toHaveValue("기존 글");
+      expect(screen.getByLabelText("주소")).toHaveValue("기존-글");
+      expect(screen.getByLabelText("태그")).toHaveValue("Spring, Redis");
+      await userEvent.type(screen.getByLabelText("제목"), "!");
+      expect(screen.getByLabelText("주소")).toHaveValue("기존-글");
+    });
+
+    it("saves a published post in place, staying published, without a draft button", async () => {
+      savePost.mockResolvedValue({ ok: true, slug: "기존-글", id: "p1" });
+      render(<PostForm initial={initial} />);
+      expect(screen.queryByRole("button", { name: "임시저장" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "저장" }));
+      expect(savePost).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "기존 글",
+          status: "published",
+          tags: ["Spring", "Redis"],
+        }),
+        "p1",
+      );
+    });
+
+    it("offers draft and publish for a draft, both on the same post", async () => {
+      savePost.mockResolvedValue({ ok: true, slug: "기존-글", id: "p1" });
+      render(<PostForm initial={{ ...initial, status: "draft" }} />);
+      await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+      expect(savePost).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "draft" }),
+        "p1",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "발행" }));
+      expect(savePost).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "published" }),
+        "p1",
+      );
+    });
   });
 });

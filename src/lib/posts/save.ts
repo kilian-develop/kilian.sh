@@ -107,6 +107,53 @@ export async function publishPostRow(
   return { ok: true };
 }
 
+type SimpleResult = { ok: true } | { ok: false; error: string };
+
+/** Turns a post back into a draft (hidden from readers); published_at is kept for a later republish. */
+export async function unpublishPostRow(
+  supabase: BlogClient,
+  id: string,
+): Promise<SimpleResult> {
+  const { data, error } = await supabase
+    .from("posts")
+    .update({ status: "draft" })
+    .eq("id", id)
+    .neq("slug", ABOUT_SLUG)
+    .select("id");
+  if (error) return { ok: false, error: toErrorMessage(error.code) };
+  if (!data?.length) {
+    return { ok: false, error: "소개 페이지는 비공개로 바꿀 수 없습니다" };
+  }
+  return { ok: true };
+}
+
+/**
+ * Deletes a post for good (its comments go with it). The caller must type the post's
+ * title, so a stray click cannot delete it.
+ */
+export async function deletePostRow(
+  supabase: BlogClient,
+  id: string,
+  confirmTitle: string,
+): Promise<{ ok: true; slug: string } | { ok: false; error: string }> {
+  const { data: post, error: findError } = await supabase
+    .from("posts")
+    .select("slug, title")
+    .eq("id", id)
+    .maybeSingle();
+  if (findError) return { ok: false, error: FAILED };
+  if (!post) return { ok: false, error: "글을 찾지 못했습니다" };
+  if (post.slug === ABOUT_SLUG) {
+    return { ok: false, error: "소개 페이지는 지울 수 없습니다" };
+  }
+  if (confirmTitle.trim() !== post.title.trim()) {
+    return { ok: false, error: "제목이 일치하지 않습니다" };
+  }
+  const { error } = await supabase.from("posts").delete().eq("id", id);
+  if (error) return { ok: false, error: toErrorMessage(error.code) };
+  return { ok: true, slug: post.slug };
+}
+
 /** Creates or updates the About page (the published post with slug "about"). */
 export async function saveAboutRow(
   supabase: BlogClient,

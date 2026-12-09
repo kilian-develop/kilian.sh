@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { fakePostsDb } from "@/test/fake-posts-db";
 import {
+  deletePostRow,
   publishPostRow,
   saveAboutRow,
+  unpublishPostRow,
   savePostRow,
   type BlogClient,
 } from "./save";
@@ -58,6 +60,64 @@ describe("publishPostRow", () => {
     expect(first).not.toBeNull();
     await publishPostRow(asClient(db.client), "a");
     expect(db.rows[0].published_at).toBe(first);
+  });
+});
+
+describe("unpublishPostRow", () => {
+  it("turns a published post back into a draft, keeping its first publish date", async () => {
+    const db = fakePostsDb([
+      {
+        id: "a",
+        slug: "a",
+        status: "published",
+        published_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
+    expect(await unpublishPostRow(asClient(db.client), "a")).toEqual({
+      ok: true,
+    });
+    expect(db.rows[0].status).toBe("draft");
+    expect(db.rows[0].published_at).toBe("2026-01-01T00:00:00Z");
+  });
+
+  it("refuses the About page", async () => {
+    const db = fakePostsDb([{ id: "ab", slug: "about", status: "published" }]);
+    expect(await unpublishPostRow(asClient(db.client), "ab")).toEqual({
+      ok: false,
+      error: "소개 페이지는 비공개로 바꿀 수 없습니다",
+    });
+    expect(db.rows[0].status).toBe("published");
+  });
+});
+
+describe("deletePostRow", () => {
+  it("deletes only when the typed title matches, ignoring surrounding spaces", async () => {
+    const db = fakePostsDb([
+      { id: "a", slug: "a", title: "첫 글" },
+      { id: "b", slug: "b" },
+    ]);
+    expect(await deletePostRow(asClient(db.client), "a", "첫 글이")).toEqual({
+      ok: false,
+      error: "제목이 일치하지 않습니다",
+    });
+    expect(db.rows).toHaveLength(2);
+    expect(await deletePostRow(asClient(db.client), "a", "  첫 글 ")).toEqual({
+      ok: true,
+      slug: "a",
+    });
+    expect(db.rows.map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("refuses the About page and missing posts", async () => {
+    const db = fakePostsDb([{ id: "ab", slug: "about", title: "소개" }]);
+    expect(
+      await deletePostRow(asClient(db.client), "ab", "소개"),
+    ).toMatchObject({ ok: false });
+    expect(await deletePostRow(asClient(db.client), "nope", "x")).toEqual({
+      ok: false,
+      error: "글을 찾지 못했습니다",
+    });
+    expect(db.rows).toHaveLength(1);
   });
 });
 
