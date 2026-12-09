@@ -11,6 +11,21 @@ vi.mock("@/lib/posts/preview", () => ({
 const { default: AdminHomePage } = await import("./page");
 
 describe("admin dashboard", () => {
+  // Runs first: Base UI reports each warning only once per process.
+  it("renders the link buttons without Base UI button warnings", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    getDraftSummaries.mockResolvedValue([]);
+    render(await AdminHomePage());
+    expect(screen.getByText("새 글 쓰기").closest("a")).toHaveAttribute(
+      "href",
+      "/admin/posts/new",
+    );
+    expect(
+      error.mock.calls.some((c) => String(c[0]).includes("nativeButton")),
+    ).toBe(false);
+    error.mockRestore();
+  });
+
   it("lists drafts with preview links", async () => {
     getDraftSummaries.mockResolvedValue([
       { slug: "a b", title: "초안 A", updated_at: "2026-12-09T00:00:00Z" },

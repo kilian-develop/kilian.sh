@@ -13,6 +13,8 @@
     var(--font-source-serif), var(--font-noto-serif-kr), ui-serif, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-heading: var(--font-serif);
+  /* Reading width of post text: about 45 Korean characters a line at 17px */
+  --container-measure: 760px;
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-rule: var(--rule);
@@ -130,6 +132,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Korean wraps between any two syllables by default; keep words whole */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
   html {
     @apply font-sans;
@@ -158,25 +163,25 @@
 
 /* ─── Post body (mockup 12) ───────────────────────────────── */
 .post-body {
-  max-width: 640px;
+  max-width: var(--container-measure);
   font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.85;
+  font-size: 17px;
+  line-height: 1.8;
   color: var(--ink);
   overflow-wrap: break-word;
 }
 .post-body > * + * {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 .post-body h2 {
-  margin-top: 64px;
-  font-size: 24px;
+  margin-top: 56px;
+  font-size: 23px;
   line-height: 1.4;
   font-weight: 700;
 }
 .post-body h3 {
-  margin-top: 48px;
-  font-size: 20px;
+  margin-top: 40px;
+  font-size: 19px;
   line-height: 1.45;
   font-weight: 700;
 }
@@ -300,7 +305,7 @@
   overflow-x: auto;
 }
 
-/* Sidenotes: a margin column on wide screens, under the paragraph on narrow ones */
+/* Sidenotes: shown under the paragraph they belong to */
 .post-body .fn-ref {
   font-size: 12px;
   font-weight: 700;
@@ -332,25 +337,6 @@
   margin: 6px 0;
   padding-left: 12px;
   border-left: 1px solid var(--rule);
-}
-@media (min-width: 1024px) {
-  .post-body {
-    max-width: 908px; /* 640 text + 48 gap + 220 notes */
-  }
-  .post-body > :not(.sidenote-row) {
-    max-width: 640px;
-  }
-  .post-body .sidenote-row {
-    display: grid;
-    grid-template-columns: minmax(0, 640px) 220px;
-    column-gap: 48px;
-    align-items: start;
-  }
-  .post-body .sidenotes {
-    margin-top: 6px;
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 /* Footnote marker inside the editor (the saved HTML has an empty span) */

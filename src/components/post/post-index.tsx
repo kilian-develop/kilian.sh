@@ -29,7 +29,7 @@ export function PostIndex({
 
   return (
     <section>
-      <p className="text-ink-2 mb-7 max-w-[640px] text-base leading-relaxed">
+      <p className="text-ink-2 max-w-measure mb-7 text-base leading-relaxed">
         {SITE_INTRO}
         {posts.length > 0 && ` 지금까지 ${posts.length}편을 썼습니다.`}
       </p>

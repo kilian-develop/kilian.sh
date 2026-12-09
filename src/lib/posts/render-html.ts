@@ -2,7 +2,7 @@ import { common, createLowlight } from "lowlight";
 
 /*
  * Post-processes the HTML the Tiptap editor saved, at render time:
- *   - footnotes  → numbered sidenotes (margin column next to top-level paragraphs)
+ *   - footnotes  → numbered sidenotes (shown under top-level paragraphs)
  *   - code       → figure with line numbers, syntax spans, caption and copy button
  * The input is Tiptap output: well-formed, no nested <p>, code text entity-escaped.
  * That is what makes the regex-based scanning below safe.
