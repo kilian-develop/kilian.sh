@@ -10,7 +10,7 @@ const NAV = [
 
 export function SiteHeader() {
   return (
-    <header className="mx-auto flex w-full max-w-[984px] flex-wrap items-baseline gap-x-6 gap-y-2 px-6 pt-12 sm:px-8">
+    <header className="mx-auto flex w-full max-w-[824px] flex-wrap items-baseline gap-x-6 gap-y-2 px-6 pt-12 sm:px-8">
       <Link href="/" className="text-xl font-bold no-underline">
         {SITE_NAME}
       </Link>

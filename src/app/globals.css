@@ -13,8 +13,8 @@
     var(--font-source-serif), var(--font-noto-serif-kr), ui-serif, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-heading: var(--font-serif);
-  /* Reading width of post text: about 40 Korean characters a line at 17px */
-  --container-measure: 680px;
+  /* Reading width of post text: about 45 Korean characters a line at 17px */
+  --container-measure: 760px;
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-rule: var(--rule);
@@ -305,7 +305,7 @@
   overflow-x: auto;
 }
 
-/* Sidenotes: a margin column on wide screens, under the paragraph on narrow ones */
+/* Sidenotes: shown under the paragraph they belong to */
 .post-body .fn-ref {
   font-size: 12px;
   font-weight: 700;
@@ -337,25 +337,6 @@
   margin: 6px 0;
   padding-left: 12px;
   border-left: 1px solid var(--rule);
-}
-@media (min-width: 1024px) {
-  .post-body {
-    max-width: 920px; /* 680 text + 40 gap + 200 notes */
-  }
-  .post-body > :not(.sidenote-row) {
-    max-width: var(--container-measure);
-  }
-  .post-body .sidenote-row {
-    display: grid;
-    grid-template-columns: minmax(0, var(--container-measure)) 200px;
-    column-gap: 40px;
-    align-items: start;
-  }
-  .post-body .sidenotes {
-    margin-top: 6px;
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 /* Footnote marker inside the editor (the saved HTML has an empty span) */
