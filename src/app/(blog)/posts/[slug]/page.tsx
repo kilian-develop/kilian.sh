@@ -4,6 +4,7 @@ import { blogPostingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata, postOgImagePath } from "@/lib/seo/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CommentsSection } from "@/components/comments/comments-section";
 import { PostBody } from "@/components/post/post-body";
 import { PostHeader } from "@/components/post/post-header";
 import { decodeParam } from "@/lib/decode-param";
@@ -105,6 +106,8 @@ export default async function PostPage({
           )}
         </nav>
       )}
+
+      <CommentsSection postId={post.id} slug={post.slug} />
     </article>
   );
 }

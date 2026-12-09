@@ -1,5 +1,5 @@
 // 수기로 작성한 타입. Supabase 연결 후 `npx supabase gen types typescript --linked > src/types/database.ts`로 대체할 수 있다.
-// 기준: supabase/migrations/20261209000000_init.sql, 20261209000002_tags.sql
+// 기준: supabase/migrations/20261209000000_init.sql, 20261209000002_tags.sql, 20261209000003_comment_replies.sql
 
 export type Json =
   | string
@@ -46,7 +46,11 @@ export type Comment = {
   id: string;
   post_id: string;
   user_id: string;
+  /** null for a top-level comment; replies only go one level deep. */
+  parent_id: string | null;
+  /** Empty once deleted_at is set (kept only so its replies stay attached). */
   body: string;
+  deleted_at: string | null;
   created_at: string;
 };
 
@@ -64,13 +68,13 @@ export type Database = {
       >;
       comments: Table<
         Comment,
-        Pick<Comment, "post_id" | "body"> &
-          Partial<Omit<Comment, "post_id" | "body">>
+        Pick<Comment, "post_id" | "body"> & Partial<Pick<Comment, "parent_id">>
       >;
     };
     Views: Record<never, never>;
     Functions: {
       is_admin: { Args: Record<string, never>; Returns: boolean };
+      delete_comment: { Args: { comment_id: string }; Returns: undefined };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

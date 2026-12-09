@@ -12,6 +12,12 @@ const notFound = vi.fn(() => {
 });
 
 vi.mock("server-only", () => ({}));
+// The comments section is an async server component with its own tests.
+vi.mock("@/components/comments/comments-section", () => ({
+  CommentsSection: ({ postId }: { postId: string }) => (
+    <div data-testid="comments" data-post={postId} />
+  ),
+}));
 vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
 vi.mock("@/lib/posts/queries", () => ({
   getPublishedPosts: () => getPublishedPosts(),
@@ -112,6 +118,16 @@ describe("post page", () => {
       "/posts/n3",
     );
     expect(screen.queryByText("Spring의 이전 글")).toBeNull();
+  });
+
+  it("puts the post's comments under it", async () => {
+    getPublishedPosts.mockResolvedValue(ok([n1]));
+    getPublishedPost.mockResolvedValue(full(n1));
+    render(await PostPage({ params: params({ slug: "n1" }) }));
+    expect(screen.getByTestId("comments")).toHaveAttribute(
+      "data-post",
+      full(n1).id,
+    );
   });
 
   it("is not found for a missing post", async () => {

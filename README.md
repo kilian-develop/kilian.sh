@@ -40,7 +40,7 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
    ```
 3. **SQL Editor**에서 `supabase/migrations/`의 SQL 파일을 **이름 순서대로** 모두 실행합니다.
    (`..._init.sql` → `..._grants.sql` → `..._tags.sql`. 최근 프로젝트는 테이블 권한을 자동으로 주지 않아서 grants가 꼭 필요합니다)
-   이미 앞의 두 파일을 실행한 프로젝트라면 새로 추가된 `..._tags.sql`만 실행하면 됩니다.
+   이미 실행한 파일은 건너뛰고, 새로 추가된 파일만 순서대로 실행하면 됩니다. (예: 댓글 답글용 `..._comment_replies.sql`)
    (Supabase CLI를 쓴다면 `npx supabase link` 후 `npx supabase db push`)
 4. **Authentication → Users → Add user**로 관리자 계정(이메일/비밀번호)을 만듭니다.
 5. SQL Editor에서 그 계정을 관리자로 지정합니다.
@@ -48,7 +48,7 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = '내-이메일@example.com');
    ```
-6. **Authentication → Sign In / Providers**에서 "Allow new users to sign up"을 끕니다. (관리자 화면은 role로 막혀 있지만, 불필요한 가입은 막아 둡니다)
+6. **Authentication → Sign In / Providers**의 "Allow new users to sign up"은 **켜 둡니다.** 독자가 구글로 처음 로그인할 때 계정이 만들어져야 댓글을 쓸 수 있습니다. 관리자 화면은 role로 막혀 있습니다.
 7. 개발 서버를 다시 시작하고 `/login`으로 로그인한 뒤 `/admin/posts/new`에서 글을 씁니다.
 
 선택: `npx supabase gen types typescript --linked > src/types/database.ts`로 DB 타입을 자동 생성 타입으로 바꿀 수 있습니다.
@@ -158,6 +158,17 @@ Claude Code에서 "이 내용으로 블로그 초안 써 줘"처럼 말하면 �
    - `https://kilian.sh/auth/callback`
 
 관리자 계정과 같은 이메일의 구글 계정으로 로그인하면, Supabase가 같은 사용자로 묶어 관리자 권한이 그대로 유지됩니다(이메일이 인증된 경우).
+
+## 댓글
+
+공개된 글 아래에 댓글이 붙습니다.
+
+- 누구나 읽을 수 있고, 구글로 로그인한 사람만 씁니다(1~2000자, 일반 텍스트, 줄바꿈 유지).
+- 답글은 한 단계까지입니다. 답글에는 다시 답글을 달 수 없습니다.
+- 본인 댓글과, 관리자는 모든 댓글을 지울 수 있습니다. 답글이 달린 댓글은 "삭제된 댓글입니다"로 남고, 마지막 답글이 지워지면 함께 사라집니다.
+- 관리자가 쓴 댓글에는 "글쓴이" 표시가 붙습니다.
+- 댓글 목록은 글처럼 캐시되고, 사이트에서 쓰거나 지우면 바로 갱신됩니다. Supabase 대시보드에서 직접 지운 댓글은 캐시가 만료될 때(15분 안팎)까지 보일 수 있습니다.
+- 규칙은 DB가 강제합니다(`..._comment_replies.sql`의 트리거와 `delete_comment` 함수).
 
 ## 권한 규칙 (RLS)
 
