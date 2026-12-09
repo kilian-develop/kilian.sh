@@ -25,7 +25,10 @@ describe("sitemap", () => {
 
   it("lists static pages, posts with lastModified, topics and about", async () => {
     getPublishedPosts.mockResolvedValue({ status: "ok", posts: [post] });
-    getAboutPost.mockResolvedValue({ slug: "about", updated_at: "2025-12-01T00:00:00Z" });
+    getAboutPost.mockResolvedValue({
+      slug: "about",
+      updated_at: "2025-12-01T00:00:00Z",
+    });
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(

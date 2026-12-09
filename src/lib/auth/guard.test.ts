@@ -18,6 +18,14 @@ describe("resolveAdminRedirect", () => {
     expect(resolveAdminRedirect("/administrator", false)).toBeNull();
   });
 
+  it("guards draft previews too", () => {
+    expect(resolveAdminRedirect("/preview/a", false)).toBe(
+      "/login?next=%2Fpreview%2Fa",
+    );
+    expect(resolveAdminRedirect("/preview/a", true)).toBeNull();
+    expect(resolveAdminRedirect("/previews", false)).toBeNull();
+  });
+
   it("guards nested admin pages for logged-out visitors", () => {
     expect(resolveAdminRedirect("/admin/posts/new", false)).toBe(
       "/login?next=%2Fadmin%2Fposts%2Fnew",

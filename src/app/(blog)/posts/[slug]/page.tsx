@@ -4,17 +4,15 @@ import { blogPostingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata, postOgImagePath } from "@/lib/seo/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Fragment } from "react";
 import { PostBody } from "@/components/post/post-body";
+import { PostHeader } from "@/components/post/post-header";
 import { decodeParam } from "@/lib/decode-param";
-import { formatDate } from "@/lib/format-date";
 import { findNeighbors } from "@/lib/posts/neighbors";
 import {
   getPublishedPost,
   getPublishedPosts,
   type PostSummary,
 } from "@/lib/posts/queries";
-import { topicHref } from "@/lib/posts/tags";
 
 // Unknown slugs render fully before responding, so notFound() yields a real 404 status.
 export const ensureStatic = "navigation";
@@ -82,27 +80,7 @@ export default async function PostPage({
   return (
     <article>
       <JsonLd data={blogPostingJsonLd(post)} />
-      <header className="mb-14 max-w-[640px]">
-        <h1 className="mb-4 text-[28px] leading-[1.4] font-bold tracking-[-0.01em] sm:text-[34px]">
-          {post.title}
-        </h1>
-        <p className="text-ink-3 text-[15px]">
-          {post.published_at && (
-            <time dateTime={post.published_at}>
-              {formatDate(post.published_at)}
-            </time>
-          )}
-          {post.tags.length > 0 && " · "}
-          {post.tags.map((t, i) => (
-            <Fragment key={t}>
-              {i > 0 && ", "}
-              <Link href={topicHref(t)} className="text-ink-3">
-                {t}
-              </Link>
-            </Fragment>
-          ))}
-        </p>
-      </header>
+      <PostHeader post={post} />
 
       <PostBody html={post.content_html} />
 

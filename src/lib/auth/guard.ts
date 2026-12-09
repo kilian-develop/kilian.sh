@@ -1,7 +1,11 @@
 const ADMIN_PREFIX = "/admin";
+/** Paths that need a logged-in visitor; the pages themselves still check the admin role. */
+const GUARDED_PREFIXES = [ADMIN_PREFIX, "/preview"];
 
 function isAdminPath(pathname: string): boolean {
-  return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`);
+  return GUARDED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 /** Where to send the visitor, or null to let the request through. */
