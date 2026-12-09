@@ -1,8 +1,11 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
+import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { commentsTag } from "./cache-tags";
+import { commentNotifyConfig, notifyNewComment } from "./notify";
 import { commentBodySchema } from "./schema";
 
 type ActionResult = { error?: string };
@@ -37,6 +40,33 @@ export async function addComment(input: {
     };
   }
   updateTag(commentsTag(input.postId));
+
+  // Tell the owner about readers' comments, after the response so the reader never waits.
+  const config = commentNotifyConfig();
+  if (config) {
+    const [{ data: post }, { data: author }] = await Promise.all([
+      supabase
+        .from("posts")
+        .select("title, slug")
+        .eq("id", input.postId)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("display_name, role")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
+    if (post && author?.role !== "admin") {
+      const notice = {
+        postTitle: post.title,
+        postUrl: `${SITE_URL}/posts/${encodeURIComponent(post.slug)}#comments`,
+        authorName: author?.display_name || "독자",
+        body: body.data,
+        isReply: input.parentId !== null,
+      };
+      after(() => notifyNewComment(notice, config));
+    }
+  }
   return {};
 }
 

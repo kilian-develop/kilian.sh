@@ -54,6 +54,10 @@ export default function PrivacyPage() {
           <li>Supabase: 로그인 처리와 데이터베이스(계정 정보, 댓글 저장)</li>
           <li>Vercel: 사이트 호스팅</li>
           <li>Google: 구글 계정 로그인</li>
+          <li>
+            Resend: 새 댓글이 달렸을 때 운영자에게 보내는 알림 메일(댓글 내용과
+            작성자 이름)
+          </li>
         </ul>
 
         <h2>보관 기간과 삭제</h2>
