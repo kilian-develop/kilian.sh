@@ -49,6 +49,10 @@ describe("sitemap", () => {
     getPublishedPosts.mockResolvedValue({ status: "unconfigured" });
     getAboutPost.mockResolvedValue(null);
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toEqual(["https://kilian.sh/", "https://kilian.sh/archive"]);
+    expect(urls).toEqual([
+      "https://kilian.sh/",
+      "https://kilian.sh/archive",
+      "https://kilian.sh/privacy",
+    ]);
   });
 });

@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/` },
     { url: `${SITE_URL}/archive` },
+    { url: `${SITE_URL}/privacy` },
     ...(about
       ? [{ url: `${SITE_URL}/about`, lastModified: about.updated_at }]
       : []),
