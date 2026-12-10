@@ -64,6 +64,41 @@ const marginNote: TokenizerAndRendererExtension = {
     `<span data-footnote="" data-text="${escapeHtml(token.text)}"></span>`,
 };
 
+/** `**…**` whose inside starts or ends with punctuation: the case CommonMark refuses. */
+const PUNCTUATED_STRONG =
+  /^\*\*(?![\s*])((?:\\.|`[^`\n]*`|[^*\n\\`]|\*(?!\*))+?)(?<![\s\\])\*\*(?!\*)/;
+const PUNCTUATION = /[\p{P}\p{S}]/u;
+
+/**
+ * CommonMark only closes `**` after punctuation when a space or punctuation follows,
+ * so `**"인용"**는` stays as plain stars: Korean particles attach directly. This reads
+ * such spans as bold too. Spans whose inside starts and ends with a letter are left to
+ * the standard rule, so ordinary markdown parses exactly as before.
+ */
+const punctuatedStrong: TokenizerAndRendererExtension = {
+  name: "punctuatedStrong",
+  level: "inline",
+  start: (src) => {
+    const at = src.indexOf("**");
+    return at === -1 ? undefined : at;
+  },
+  tokenizer(src) {
+    const match = PUNCTUATED_STRONG.exec(src);
+    if (!match) return undefined;
+    const inner = match[1];
+    if (!PUNCTUATION.test(inner[0]) && !PUNCTUATION.test(inner.at(-1)!))
+      return undefined;
+    return {
+      type: "punctuatedStrong",
+      raw: match[0],
+      tokens: this.lexer.inlineTokens(inner),
+    };
+  },
+  renderer(token) {
+    return `<strong>${this.parser.parseInline(token.tokens ?? [])}</strong>`;
+  },
+};
+
 /**
  * An image on its own line comes out of the parser as an empty paragraph plus the
  * image; markdown can't write an empty paragraph, so drop them where the schema allows.
@@ -104,7 +139,7 @@ export function markdownToDoc(markdown: string): MarkdownDoc {
   const warnings = new Set<string>();
   const marked = new Marked({
     gfm: true,
-    extensions: [marginNote],
+    extensions: [marginNote, punctuatedStrong],
     renderer: {
       code({ text, lang }: Tokens.Code) {
         const { language, filename } = codeInfo(lang);
