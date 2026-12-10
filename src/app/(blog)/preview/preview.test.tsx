@@ -15,7 +15,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   notFound: () => notFound(),
   redirect: (to: string) => redirect(to),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
+vi.mock("@/app/admin/posts/actions", () => ({ publishPost: vi.fn() }));
 vi.mock("@/lib/posts/preview", () => ({
   getPostForPreview: (slug: string) => getPostForPreview(slug),
 }));
@@ -60,6 +62,18 @@ describe("draft preview", () => {
     );
   });
 
+  it("offers to edit or publish a draft right from the preview", async () => {
+    getPostForPreview.mockResolvedValue({ status: "ok", post: post() });
+    render(await PreviewContent(params("x")));
+    expect(
+      screen.getByRole("button", { name: "발행하기" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "수정하기" })).toHaveAttribute(
+      "href",
+      "/admin/posts/1/edit",
+    );
+  });
+
   it("links to the public page when the post is already published", async () => {
     getPostForPreview.mockResolvedValue({
       status: "ok",
@@ -70,6 +84,7 @@ describe("draft preview", () => {
     expect(
       screen.getByRole("link", { name: "공개 페이지 보기" }),
     ).toHaveAttribute("href", `/posts/${encodeURIComponent("초안 글")}`);
+    expect(screen.queryByRole("button", { name: "발행하기" })).toBeNull();
   });
 
   it("sends visitors to log in and back", async () => {

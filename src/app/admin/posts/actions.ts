@@ -6,6 +6,7 @@ import { POSTS_TAG } from "@/lib/posts/cache-tags";
 import {
   deletePostRow,
   firstIssue,
+  publishPostRow,
   savePostRow,
   unpublishPostRow,
   type SavePostResult,
@@ -33,6 +34,16 @@ export async function savePost(
 }
 
 type ManageResult = { ok: true } | { ok: false; error: string };
+
+/** Publishes a draft (e.g. straight from its preview). */
+export async function publishPost(id: string): Promise<ManageResult> {
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Supabase 설정이 필요합니다" };
+  const result = await publishPostRow(supabase, id);
+  if (!result.ok) return result;
+  updateTag(POSTS_TAG);
+  return { ok: true };
+}
 
 /** Turns a published post back into a draft. */
 export async function unpublishPost(id: string): Promise<ManageResult> {
