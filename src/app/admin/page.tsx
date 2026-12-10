@@ -23,6 +23,13 @@ export default async function AdminHomePage() {
           >
             소개 수정
           </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/admin/comments" className="no-underline" />}
+          >
+            댓글 관리
+          </Button>
         </div>
       </div>
 
