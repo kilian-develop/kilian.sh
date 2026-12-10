@@ -8,7 +8,7 @@ export const metadata: Metadata = pageMetadata("/privacy", {
 });
 
 const CONTACT_EMAIL = "audrb96@gmail.com";
-const EFFECTIVE_DATE = "2026년 12월 9일";
+const EFFECTIVE_DATE = "2026년 12월 10일";
 
 /** Static policy text. Update EFFECTIVE_DATE whenever what is collected or where it goes changes. */
 export default function PrivacyPage() {
@@ -22,8 +22,9 @@ export default function PrivacyPage() {
       <div className="post-body">
         <p>
           kilian.sh(이하 &quot;블로그&quot;)는 개인이 운영하는 기술
-          블로그입니다. 글을 읽기만 할 때는 개인정보를 받지 않습니다. 구글
-          계정으로 로그인할 때만 아래 정보를 받습니다.
+          블로그입니다. 글을 읽기만 할 때는 누구인지 알 수 있는 정보를 받지
+          않고, 아래의 익명 방문 통계만 남깁니다. 구글 계정으로 로그인할 때만
+          아래 정보를 받습니다.
         </p>
 
         <h2>수집하는 정보</h2>
@@ -34,6 +35,11 @@ export default function PrivacyPage() {
           </li>
           <li>로그인을 유지하기 위한 인증 정보(쿠키)</li>
           <li>댓글을 쓰는 경우, 댓글 내용과 작성 시각</li>
+          <li>
+            익명 방문 통계: 본 페이지 주소, 이전 페이지 주소, 국가, 브라우저와
+            기기 종류. 쿠키를 쓰지 않고, 같은 방문자인지는 하루가 지나면 구분할
+            수 없는 값으로만 셉니다.
+          </li>
         </ul>
         <p>비밀번호나 연락처, 결제 정보는 받지 않습니다.</p>
 
@@ -42,6 +48,7 @@ export default function PrivacyPage() {
           <li>로그인한 사람이 누구인지 확인합니다.</li>
           <li>댓글 옆에 작성자의 이름과 프로필 사진을 보여 줍니다.</li>
           <li>블로그 관리자인지 구분합니다.</li>
+          <li>어떤 글이 읽히는지 보고 블로그를 개선합니다.</li>
         </ul>
         <p>
           광고나 마케팅에 쓰지 않고, 다른 사람이나 회사에 팔거나 넘기지
@@ -52,7 +59,7 @@ export default function PrivacyPage() {
         <p>블로그를 운영하기 위해 아래 서비스를 씁니다.</p>
         <ul>
           <li>Supabase: 로그인 처리와 데이터베이스(계정 정보, 댓글 저장)</li>
-          <li>Vercel: 사이트 호스팅</li>
+          <li>Vercel: 사이트 호스팅과 익명 방문 통계(Web Analytics)</li>
           <li>Google: 구글 계정 로그인</li>
           <li>
             Resend: 새 댓글이 달렸을 때 운영자에게 보내는 알림 메일(댓글 내용과
@@ -75,7 +82,8 @@ export default function PrivacyPage() {
         <h2>쿠키와 브라우저 저장소</h2>
         <p>
           로그인을 유지하기 위한 쿠키만 씁니다. 화면 테마(밝게·어둡게) 설정은
-          브라우저에만 저장됩니다. 방문 분석이나 광고용 쿠키는 쓰지 않습니다.
+          브라우저에만 저장됩니다. 방문 통계도 쿠키 없이 세고, 광고용 쿠키는
+          쓰지 않습니다.
         </p>
 
         <h2>문의</h2>
