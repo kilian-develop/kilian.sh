@@ -8,6 +8,7 @@ import {
   Heading2Icon,
   Heading3Icon,
   ImageIcon,
+  ImageUpIcon,
   ItalicIcon,
   LinkIcon,
   FileCodeIcon,
@@ -22,10 +23,15 @@ import { cn } from "@/lib/utils";
 type Item = {
   label: string;
   icon: LucideIcon;
-  run: (editor: Editor) => void;
+  run: (editor: Editor, ctx: { pickImage?: () => void }) => void;
   isActive?: (editor: Editor) => boolean;
   isEnabled?: (editor: Editor) => boolean;
 };
+
+function promptImage(editor: Editor) {
+  const src = window.prompt("이미지 주소");
+  if (src) editor.chain().focus().setImage({ src }).run();
+}
 
 const ITEMS: Item[] = [
   {
@@ -111,15 +117,25 @@ const ITEMS: Item[] = [
   },
   {
     label: "이미지",
+    icon: ImageUpIcon,
+    // Without an upload handler, fall back to asking for an address.
+    run: (e, { pickImage }) => (pickImage ? pickImage() : promptImage(e)),
+  },
+  {
+    label: "이미지 주소",
     icon: ImageIcon,
-    run: (e) => {
-      const src = window.prompt("이미지 주소");
-      if (src) e.chain().focus().setImage({ src }).run();
-    },
+    run: (e) => promptImage(e),
   },
 ];
 
-export function Toolbar({ editor }: { editor: Editor }) {
+export function Toolbar({
+  editor,
+  pickImage,
+}: {
+  editor: Editor;
+  /** Opens the file picker for an image upload. */
+  pickImage?: () => void;
+}) {
   // Re-render only when the active marks change, not on every keystroke.
   const active = useEditorState({
     editor,
@@ -147,7 +163,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
           disabled={!active[i].enabled}
           title={item.label}
           className={cn(active[i].active && "bg-accent text-accent-foreground")}
-          onClick={() => item.run(editor)}
+          onClick={() => item.run(editor, { pickImage })}
         >
           <item.icon className="size-4" />
         </Button>
