@@ -9,6 +9,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/seo/og-card", () => ({
   ogCard: (a: { title: string; meta: string }) => ogCard(a),
 }));
+vi.mock("@/lib/site-settings", () => ({
+  getSiteIntro: async () => "저장된 소개",
+}));
 vi.mock("@/lib/posts/queries", () => ({
   getPublishedPost: (s: string) => getPublishedPost(s),
 }));
@@ -37,7 +40,7 @@ describe("GET /og/posts/[slug]", () => {
     await call("nope");
     expect(ogCard).toHaveBeenLastCalledWith({
       title: "kilian.sh",
-      meta: "서버 개발을 하며 배우고 고민한 것을 적습니다.",
+      meta: "저장된 소개",
     });
   });
 });

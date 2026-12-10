@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { getSiteIntro } from "@/lib/site-settings";
 import { AboutForm } from "./about-form";
 import { getAboutForEdit } from "./queries";
+import { SiteIntroForm } from "./site-intro-form";
 
 export const metadata: Metadata = { title: "소개 수정" };
 
 export default async function EditAboutPage() {
-  const about = await getAboutForEdit();
+  const [about, intro] = await Promise.all([getAboutForEdit(), getSiteIntro()]);
   return (
     <div className="grid gap-6">
       <div className="grid gap-1">
@@ -15,6 +17,7 @@ export default async function EditAboutPage() {
           반영됩니다.
         </p>
       </div>
+      <SiteIntroForm initial={intro} />
       <AboutForm initial={about} />
     </div>
   );

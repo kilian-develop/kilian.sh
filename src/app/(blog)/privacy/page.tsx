@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata("/privacy", {
-  title: "개인정보처리방침",
-  description:
-    "kilian.sh가 구글 로그인으로 받는 정보와 쓰는 곳, 보관과 삭제 방법",
-});
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("/privacy", {
+    title: "개인정보처리방침",
+    description:
+      "kilian.sh가 구글 로그인으로 받는 정보와 쓰는 곳, 보관과 삭제 방법",
+  });
+}
 
 const CONTACT_EMAIL = "audrb96@gmail.com";
 const EFFECTIVE_DATE = "2026년 12월 10일";

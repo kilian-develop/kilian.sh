@@ -9,7 +9,8 @@ import {
 import { NavigationProgress } from "@/components/navigation-progress";
 import { Providers } from "@/components/providers";
 import { SiteAnalytics } from "@/components/site-analytics";
-import { SITE_INTRO, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { getSiteIntro } from "@/lib/site-settings";
 import "./globals.css";
 
 const sourceSerif = Source_Serif_4({
@@ -36,17 +37,20 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  description: SITE_INTRO,
-  alternates: { types: RSS_ALTERNATE },
-  openGraph: { ...SITE_OPEN_GRAPH, title: SITE_NAME, description: SITE_INTRO },
-  twitter: { card: "summary_large_image" },
-  ...(process.env.GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
-    : {}),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const intro = await getSiteIntro();
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+    description: intro,
+    alternates: { types: RSS_ALTERNATE },
+    openGraph: { ...SITE_OPEN_GRAPH, title: SITE_NAME, description: intro },
+    twitter: { card: "summary_large_image" },
+    ...(process.env.GOOGLE_SITE_VERIFICATION
+      ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+      : {}),
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

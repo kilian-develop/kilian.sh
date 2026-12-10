@@ -3,6 +3,9 @@ import type { PostsResult } from "@/lib/posts/queries";
 
 const getPublishedPosts = vi.fn<() => Promise<PostsResult>>();
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/site-settings", () => ({
+  getSiteIntro: async () => "저장된 소개",
+}));
 vi.mock("@/lib/posts/queries", () => ({
   getPublishedPosts: () => getPublishedPosts(),
 }));
@@ -28,9 +31,9 @@ describe("GET /feed.xml", () => {
     expect(res.headers.get("content-type")).toBe(
       "application/rss+xml; charset=utf-8",
     );
-    expect(await res.text()).toContain(
-      "<link>https://kilian.sh/posts/p1</link>",
-    );
+    const xml = await res.text();
+    expect(xml).toContain("<link>https://kilian.sh/posts/p1</link>");
+    expect(xml).toContain("<description>저장된 소개</description>");
   });
 
   it("includes at most the 20 newest posts", async () => {

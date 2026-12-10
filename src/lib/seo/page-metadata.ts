@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { SITE_INTRO, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
+import { getSiteIntro } from "@/lib/site-settings";
 
 export const SITE_OG_IMAGE = "/opengraph-image";
 
@@ -21,7 +22,7 @@ export const SITE_OPEN_GRAPH = {
  * Images are set explicitly: a page-level openGraph drops file-based images.
  * `path` is the encoded, site-relative path (metadataBase makes it absolute).
  */
-export function pageMetadata(
+export async function pageMetadata(
   path: string,
   {
     title,
@@ -32,7 +33,7 @@ export function pageMetadata(
     description?: string;
     openGraph?: NonNullable<Metadata["openGraph"]>;
   } = {},
-): Metadata {
+): Promise<Metadata> {
   return {
     ...(title ? { title } : {}),
     ...(description ? { description } : {}),
@@ -41,7 +42,7 @@ export function pageMetadata(
       ...SITE_OPEN_GRAPH,
       url: path,
       title: title ?? SITE_NAME,
-      description: description ?? SITE_INTRO,
+      description: description ?? (await getSiteIntro()),
       images: [SITE_OG_IMAGE],
       ...openGraph,
     },

@@ -1,7 +1,6 @@
 import { SetupNotice } from "@/components/setup-notice";
 import type { PostsResult } from "@/lib/posts/queries";
 import { countTags } from "@/lib/posts/tags";
-import { SITE_INTRO } from "@/lib/site";
 import { EmptyState } from "./empty-state";
 import { PostList } from "./post-list";
 import { TopicTabs } from "./topic-tabs";
@@ -10,9 +9,12 @@ import { TopicTabs } from "./topic-tabs";
 export function PostIndex({
   result,
   activeTag,
+  intro,
 }: {
   result: PostsResult;
   activeTag: string | null;
+  /** The site intro line, from getSiteIntro. */
+  intro: string;
 }) {
   if (result.status === "unconfigured") return <SetupNotice />;
   if (result.status === "error")
@@ -30,8 +32,7 @@ export function PostIndex({
   return (
     <section>
       <p className="text-ink-2 max-w-measure mb-7 text-base leading-relaxed">
-        {SITE_INTRO}
-        {posts.length > 0 && ` 지금까지 ${posts.length}편을 썼습니다.`}
+        {intro}
       </p>
       {posts.length === 0 ? (
         <EmptyState>아직 발행된 글이 없습니다.</EmptyState>

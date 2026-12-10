@@ -1,4 +1,4 @@
-import { SITE_INTRO, SITE_NAME } from "./site";
+import { SITE_NAME } from "./site";
 
 export type RssPost = {
   slug: string;
@@ -20,7 +20,11 @@ function escapeXml(value: string): string {
 }
 
 /** RSS 2.0 document for the given posts (newest first). */
-export function buildRss(posts: RssPost[], siteUrl: string): string {
+export function buildRss(
+  posts: RssPost[],
+  siteUrl: string,
+  intro: string,
+): string {
   const items = posts.map((post) => {
     const link = `${siteUrl}/posts/${encodeURIComponent(post.slug)}`;
     return [
@@ -43,7 +47,7 @@ export function buildRss(posts: RssPost[], siteUrl: string): string {
     "<channel>",
     `<title>${escapeXml(SITE_NAME)}</title>`,
     `<link>${escapeXml(siteUrl)}</link>`,
-    `<description>${escapeXml(SITE_INTRO)}</description>`,
+    `<description>${escapeXml(intro)}</description>`,
     "<language>ko</language>",
     ...items,
     "</channel>",

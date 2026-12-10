@@ -36,65 +36,175 @@ await db.exec(`
 
 const results = [];
 async function as(role, sub, sql) {
-  await db.exec(`reset role; select set_config('request.jwt.sub', '${sub ?? ""}', false); set role ${role};`);
-  try { const r = await db.query(sql); return { ok: true, rows: r.rows, affected: r.affectedRows }; }
-  catch (e) { return { ok: false, error: e.message }; }
-  finally { await db.exec("reset role;"); }
+  await db.exec(
+    `reset role; select set_config('request.jwt.sub', '${sub ?? ""}', false); set role ${role};`,
+  );
+  try {
+    const r = await db.query(sql);
+    return { ok: true, rows: r.rows, affected: r.affectedRows };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    await db.exec("reset role;");
+  }
 }
-function check(name, cond, detail) { results.push(`${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : "  " + JSON.stringify(detail)}`); }
+function check(name, cond, detail) {
+  results.push(
+    `${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : "  " + JSON.stringify(detail)}`,
+  );
+}
 
-let r = await db.query("select display_name, role from public.profiles order by role");
+let r = await db.query(
+  "select display_name, role from public.profiles order by role",
+);
 check("trigger created profiles for new users", r.rows.length === 2, r.rows);
 
-r = await as("authenticated", ADMIN, "insert into public.posts (slug, title, status) values ('pub','Pub','published'), ('draft','Draft','draft')");
+r = await as(
+  "authenticated",
+  ADMIN,
+  "insert into public.posts (slug, title, status) values ('pub','Pub','published'), ('draft','Draft','draft')",
+);
 check("admin can insert posts", r.ok, r);
-r = await as("authenticated", USER, "insert into public.posts (slug, title) values ('x','X')");
+r = await as(
+  "authenticated",
+  USER,
+  "insert into public.posts (slug, title) values ('x','X')",
+);
 check("non-admin cannot insert posts", !r.ok, r);
 r = await as("anon", null, "select slug from public.posts");
-check("anon sees only published posts", r.ok && r.rows.length === 1 && r.rows[0].slug === "pub", r);
+check(
+  "anon sees only published posts",
+  r.ok && r.rows.length === 1 && r.rows[0].slug === "pub",
+  r,
+);
 r = await as("authenticated", ADMIN, "select slug from public.posts");
 check("admin sees drafts too", r.ok && r.rows.length === 2, r);
 r = await as("authenticated", USER, "update public.posts set title='hacked'");
 check("non-admin update affects 0 rows", r.ok && r.affected === 0, r);
 
-r = await as("authenticated", ADMIN, "update public.posts set tags = array['Spring','Kafka'] where slug='pub'");
+r = await as(
+  "authenticated",
+  ADMIN,
+  "update public.posts set tags = array['Spring','Kafka'] where slug='pub'",
+);
 check("admin can set tags", r.ok && r.affected === 1, r);
 r = await as("anon", null, "select tags from public.posts where slug='pub'");
-check("anon reads tags of published posts", r.ok && JSON.stringify(r.rows[0]?.tags) === '["Spring","Kafka"]', r);
-r = await as("authenticated", ADMIN, "update public.posts set tags = array['1','2','3','4','5','6','7','8','9','10','11'] where slug='pub'");
+check(
+  "anon reads tags of published posts",
+  r.ok && JSON.stringify(r.rows[0]?.tags) === '["Spring","Kafka"]',
+  r,
+);
+r = await as(
+  "authenticated",
+  ADMIN,
+  "update public.posts set tags = array['1','2','3','4','5','6','7','8','9','10','11'] where slug='pub'",
+);
 check("more than 10 tags rejected", !r.ok, r);
-r = await as("authenticated", USER, "update public.posts set tags = array['x']");
+r = await as(
+  "authenticated",
+  USER,
+  "update public.posts set tags = array['x']",
+);
 check("non-admin cannot change tags", r.ok && r.affected === 0, r);
 
-const pub = (await db.query("select id from public.posts where slug='pub'")).rows[0].id;
-const draft = (await db.query("select id from public.posts where slug='draft'")).rows[0].id;
-r = await as("authenticated", USER, `insert into public.comments (post_id, body) values ('${pub}', 'hi')`);
+const pub = (await db.query("select id from public.posts where slug='pub'"))
+  .rows[0].id;
+const draft = (await db.query("select id from public.posts where slug='draft'"))
+  .rows[0].id;
+r = await as(
+  "authenticated",
+  USER,
+  `insert into public.comments (post_id, body) values ('${pub}', 'hi')`,
+);
 check("logged-in user can comment on published post", r.ok, r);
-r = await as("authenticated", USER, `insert into public.comments (post_id, body) values ('${draft}', 'hi')`);
+r = await as(
+  "authenticated",
+  USER,
+  `insert into public.comments (post_id, body) values ('${draft}', 'hi')`,
+);
 check("user cannot comment on draft", !r.ok, r);
-r = await as("anon", null, `insert into public.comments (post_id, user_id, body) values ('${pub}', '${USER}', 'spoof')`);
+r = await as(
+  "anon",
+  null,
+  `insert into public.comments (post_id, user_id, body) values ('${pub}', '${USER}', 'spoof')`,
+);
 check("anon cannot comment", !r.ok, r);
-r = await as("authenticated", ADMIN, `insert into public.comments (post_id, user_id, body) values ('${pub}', '${USER}', 'spoof')`);
+r = await as(
+  "authenticated",
+  ADMIN,
+  `insert into public.comments (post_id, user_id, body) values ('${pub}', '${USER}', 'spoof')`,
+);
 check("cannot comment as someone else", !r.ok, r);
 r = await as("anon", null, "select body from public.comments");
 check("anon reads comments on published posts", r.ok && r.rows.length === 1, r);
 r = await as("authenticated", ADMIN, "delete from public.comments");
 check("admin can delete any comment", r.ok && r.affected === 1, r);
 
-r = await as("authenticated", USER, `update public.profiles set role='admin' where id='${USER}'`);
+r = await as(
+  "authenticated",
+  USER,
+  `update public.profiles set role='admin' where id='${USER}'`,
+);
 check("user cannot promote self to admin", !r.ok, r);
-r = await as("authenticated", USER, `update public.profiles set display_name='new' where id='${USER}'`);
+r = await as(
+  "authenticated",
+  USER,
+  `update public.profiles set display_name='new' where id='${USER}'`,
+);
 check("user can update own display_name", r.ok && r.affected === 1, r);
 
-r = await as("authenticated", USER, "insert into storage.objects (bucket_id, name) values ('post-images','a.png')");
+r = await as(
+  "authenticated",
+  USER,
+  "insert into storage.objects (bucket_id, name) values ('post-images','a.png')",
+);
 check("non-admin cannot upload images", !r.ok, r);
-r = await as("authenticated", ADMIN, "insert into storage.objects (bucket_id, name) values ('post-images','a.png')");
+r = await as(
+  "authenticated",
+  ADMIN,
+  "insert into storage.objects (bucket_id, name) values ('post-images','a.png')",
+);
 check("admin can upload images", r.ok, r);
 
-const before = (await db.query("select updated_at from public.posts where id=$1", [pub])).rows[0].updated_at;
+r = await as("anon", null, "select intro from public.site_settings");
+check(
+  "anon reads the site intro",
+  r.ok && r.rows.length === 1 && r.rows[0].intro.length > 0,
+  r,
+);
+r = await as(
+  "authenticated",
+  USER,
+  "update public.site_settings set intro='hacked'",
+);
+check("non-admin cannot change the site intro", r.ok && r.affected === 0, r);
+r = await as(
+  "authenticated",
+  ADMIN,
+  "update public.site_settings set intro='새 소개' where id = 1",
+);
+check("admin can change the site intro", r.ok && r.affected === 1, r);
+r = await as(
+  "authenticated",
+  ADMIN,
+  "insert into public.site_settings (id, intro) values (2, 'x')",
+);
+check("only one settings row can exist", !r.ok, r);
+r = await as(
+  "authenticated",
+  ADMIN,
+  "update public.site_settings set intro='  ' where id = 1",
+);
+check("blank intro rejected", !r.ok, r);
+
+const before = (
+  await db.query("select updated_at from public.posts where id=$1", [pub])
+).rows[0].updated_at;
 await new Promise((res) => setTimeout(res, 20));
 await db.query("update public.posts set title='Pub2' where id=$1", [pub]);
-const after = (await db.query("select updated_at from public.posts where id=$1", [pub])).rows[0].updated_at;
+const after = (
+  await db.query("select updated_at from public.posts where id=$1", [pub])
+).rows[0].updated_at;
 check("updated_at trigger bumps timestamp", after > before, { before, after });
 
 console.log(results.join("\n"));

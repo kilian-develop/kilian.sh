@@ -23,6 +23,9 @@ vi.mock("@/components/comments/comments-section", () => ({
     <div data-testid="comments" data-post={postId} />
   ),
 }));
+vi.mock("@/lib/site-settings", () => ({
+  getSiteIntro: async () => "저장된 소개",
+}));
 vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
 vi.mock("@/lib/posts/queries", () => ({
   getPublishedPosts: () => getPublishedPosts(),
