@@ -143,12 +143,12 @@ describe("blog MCP tools", () => {
   it("create_post reports conversion warnings", async () => {
     const r = ok(
       await s.tools.create_post({
-        title: "표",
+        title: "HTML",
         slug: "t",
-        markdown: "| a |\n|---|\n| 1 |",
+        markdown: "<div>a</div>",
       }),
     );
-    expect(r.warnings).toContain("표는 지원하지 않아 텍스트로 넣었습니다");
+    expect(r.warnings).toContain("HTML은 지원하지 않아 텍스트로 넣었습니다");
   });
 
   it("update_post edits a draft and refuses a published post", async () => {

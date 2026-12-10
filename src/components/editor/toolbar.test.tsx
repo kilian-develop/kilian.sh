@@ -1,3 +1,4 @@
+import type { JSONContent } from "@tiptap/core";
 import { Editor } from "@tiptap/react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,5 +53,31 @@ describe("image description button", () => {
     await vi.waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
     expect(editor.getJSON().content?.[1].attrs?.alt).toBe("옛 설명");
+  });
+});
+
+describe("table buttons", () => {
+  it("inserts a 3×3 table with a header row, then edits rows and columns inside it", async () => {
+    editor = new Editor({
+      extensions: contentExtensions,
+      content: { type: "doc", content: [{ type: "paragraph" }] },
+    });
+    render(<Toolbar editor={editor} />);
+    expect(screen.queryByRole("button", { name: "행 추가" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "표" }));
+    const rows = (): JSONContent[] =>
+      editor.getJSON().content?.find((n) => n.type === "table")?.content ?? [];
+    expect(rows()).toHaveLength(3);
+    expect(rows()[0].content?.[0].type).toBe("tableHeader");
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "행 추가" }),
+    );
+    expect(rows()).toHaveLength(4);
+    await userEvent.click(screen.getByRole("button", { name: "열 추가" }));
+    expect(rows()[0].content).toHaveLength(4);
+    await userEvent.click(screen.getByRole("button", { name: "표 삭제" }));
+    expect(rows()).toHaveLength(0);
   });
 });

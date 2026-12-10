@@ -161,6 +161,25 @@
   outline: 2px solid var(--ring);
 }
 
+.tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0;
+}
+.tiptap th,
+.tiptap td {
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  vertical-align: top;
+}
+.tiptap th {
+  background: var(--muted);
+  font-weight: 600;
+}
+.tiptap .selectedCell {
+  background: color-mix(in oklab, var(--ring) 20%, transparent);
+}
+
 /* ─── Post body (mockup 12) ───────────────────────────────── */
 .post-body {
   max-width: var(--container-measure);
@@ -222,6 +241,39 @@
   content: "* * *";
   letter-spacing: 1em;
   color: var(--ink-3);
+}
+/* Tables: rules only between rows, sideways scroll on narrow screens */
+.post-body .table-scroll {
+  overflow-x: auto;
+}
+.post-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.post-body th,
+.post-body td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.post-body th {
+  border-bottom: 1px solid var(--rule-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.post-body td > * + *,
+.post-body th > * + * {
+  margin-top: 6px;
+}
+.post-body h4 {
+  margin-top: 32px;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 700;
 }
 .post-body :not(pre) > code {
   font-family: var(--font-mono);

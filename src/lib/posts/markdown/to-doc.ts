@@ -13,7 +13,6 @@ export type MarkdownDoc = {
   warnings: string[];
 };
 
-export const TABLE_WARNING = "표는 지원하지 않아 텍스트로 넣었습니다";
 export const HTML_WARNING = "HTML은 지원하지 않아 텍스트로 넣었습니다";
 
 function escapeHtml(text: string): string {
@@ -98,7 +97,7 @@ function codeInfo(info: string | undefined): {
 /**
  * Markdown (CommonMark + GFM) → the editor's document, plus the HTML the editor would
  * save for it. Margin notes are `^[text]`; a code block's file name is `title="A.java"`
- * in its info string. What the editor can't hold (tables, raw HTML) is kept as plain
+ * in its info string. What the editor can't hold (raw HTML) is kept as plain
  * text and reported in `warnings`.
  */
 export function markdownToDoc(markdown: string): MarkdownDoc {
@@ -117,14 +116,6 @@ export function markdownToDoc(markdown: string): MarkdownDoc {
         warnings.add(HTML_WARNING);
         const escaped = escapeHtml(block ? text.trimEnd() : text);
         return block ? `<p>${escaped}</p>` : escaped;
-      },
-      table(token: Tokens.Table) {
-        warnings.add(TABLE_WARNING);
-        const rows = [token.header, ...token.rows].map(
-          (cells) =>
-            `<p>${cells.map((c) => escapeHtml(c.text)).join(" | ")}</p>`,
-        );
-        return rows.join("");
       },
       // Keep URLs as written: the default renderer percent-encodes them.
       image({ href, title, text }: Tokens.Image) {

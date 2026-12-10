@@ -58,6 +58,8 @@ function block(node: JSONContent, warnings: Set<string>): string {
       return "---";
     case "image":
       return image(node);
+    case "table":
+      return table(node, warnings);
     default:
       warnings.add(unknownNodeWarning(String(node.type)));
       return escapeText(plainText(node));
@@ -120,6 +122,34 @@ function image(node: JSONContent): string {
     : src;
   const titlePart = title ? ` "${title.replace(/"/g, '\\"')}"` : "";
   return `![${escapeText(alt)}](${url}${titlePart})`;
+}
+
+/** A GFM table; the first row is the header. A cell's paragraphs join with spaces. */
+function table(node: JSONContent, warnings: Set<string>): string {
+  const rows = (node.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) =>
+      (cell.content ?? [])
+        .map((p) =>
+          p.type === "paragraph"
+            ? inline(p.content ?? [], warnings)
+            : escapeText(plainText(p)),
+        )
+        .join(" ")
+        // A cell is one line: line breaks become spaces, and pipes the text escaping
+        // left alone (inside code spans) are escaped too, as GFM requires.
+        .replace(/\\?\n/g, " ")
+        .replace(/(?<!\\)\|/g, "\\|"),
+    ),
+  );
+  if (!rows.length) return "";
+  const width = Math.max(...rows.map((r) => r.length));
+  const line = (cells: string[]) =>
+    `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+  return [
+    line(rows[0]),
+    line(Array(width).fill("---")),
+    ...rows.slice(1).map(line),
+  ].join("\n");
 }
 
 function plainText(node: JSONContent): string {

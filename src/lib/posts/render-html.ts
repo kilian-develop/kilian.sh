@@ -6,6 +6,7 @@ import { common, createLowlight } from "lowlight";
  *   - code       → figure with line numbers, syntax spans, caption and copy button
  *   - h2, h3     → ids from their text, for the table of contents
  *   - img        → loading="lazy", decoding="async"
+ *   - table      → wrapped so it scrolls sideways on narrow screens
  * The input is Tiptap output: well-formed, no nested <p>, code text entity-escaped.
  * That is what makes the regex-based scanning below safe.
  */
@@ -26,7 +27,7 @@ const FOOTNOTE = new RegExp(
   `<span\\b(${ATTRS}\\bdata-footnote\\b${ATTRS})><\\/span>`,
   "g",
 );
-const VOID = new Set(["img", "br", "hr", "input", "source", "wbr"]);
+const VOID = new Set(["img", "br", "hr", "input", "source", "wbr", "col"]);
 const TAG = new RegExp(
   `<(\\/?)([a-zA-Z][a-zA-Z0-9]*)\\b(?:[^>"/]|"[^"]*"|\\/(?!>))*(\\/?)>`,
   "g",
@@ -213,6 +214,7 @@ export function renderPostHtml(html: string): string {
       if (anchor)
         block = block.replace(/^<h[23]/, (h) => `${h} id="${anchor.id}"`);
       if (tag === "pre") return renderCode(block);
+      if (tag === "table") block = `<div class="table-scroll">${block}</div>`;
       if (block.includes("<img")) block = lazyImages(block);
       // Code nested in lists or quotes gets the same figure.
       if (block.includes("<pre")) block = block.replace(CODE_BLOCK, renderCode);

@@ -190,3 +190,14 @@ describe("images", () => {
     );
   });
 });
+
+describe("tables", () => {
+  it("wraps a table so it scrolls sideways on narrow screens", () => {
+    const html = renderPostHtml(
+      "<p>앞</p><table><tbody><tr><th><p>a</p></th></tr></tbody></table>",
+    );
+    expect(html).toContain(
+      '<div class="table-scroll"><table><tbody><tr><th><p>a</p></th></tr></tbody></table></div>',
+    );
+  });
+});
