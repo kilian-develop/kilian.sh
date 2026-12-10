@@ -4,6 +4,7 @@ import type { JSONContent } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/admin/use-leave-guard";
 import { RichEditor } from "@/components/editor/rich-editor";
 import { ABOUT_SLUG } from "@/lib/site";
 import { uploadFromBrowser } from "@/lib/posts/upload-from-browser";
@@ -24,6 +25,14 @@ export function AboutForm({ initial }: { initial: AboutDraft | null }) {
     html: "",
   });
 
+  const savedTitle = useRef(title);
+  const savedHtml = useRef<string | null>(null);
+  useLeaveGuard(
+    () =>
+      title !== savedTitle.current ||
+      (savedHtml.current !== null && body.current.html !== savedHtml.current),
+  );
+
   function submit() {
     startTransition(async () => {
       const result = await saveAbout({
@@ -35,6 +44,8 @@ export function AboutForm({ initial }: { initial: AboutDraft | null }) {
         toast.error(result.error);
         return;
       }
+      savedTitle.current = title;
+      savedHtml.current = body.current.html;
       toast.success("소개를 저장했습니다");
       router.push("/about");
     });
@@ -52,7 +63,10 @@ export function AboutForm({ initial }: { initial: AboutDraft | null }) {
       </div>
       <RichEditor
         value={startContent}
-        onChange={(json, html) => (body.current = { json, html })}
+        onChange={(json, html) => {
+          body.current = { json, html };
+          savedHtml.current ??= html;
+        }}
         uploadImage={(file) => uploadFromBrowser(file, ABOUT_SLUG)}
         placeholder="자기소개를 적어 보세요..."
       />

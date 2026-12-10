@@ -4,6 +4,7 @@ import type { JSONContent } from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/admin/use-leave-guard";
 import { RichEditor } from "@/components/editor/rich-editor";
 import { uploadFromBrowser } from "@/lib/posts/upload-from-browser";
 import { Button } from "@/components/ui/button";
@@ -47,19 +48,31 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
   });
   const isPublished = initial?.status === "published";
 
+  // What was last saved (or loaded), to warn before leaving with unsaved changes.
+  // The body's starting HTML is taken from the editor's first report, in its own format.
+  const fields = [title, slug, tags, series, seriesOrder].join("\u0000");
+  const savedFields = useRef(fields);
+  const savedHtml = useRef<string | null>(null);
+  useLeaveGuard(
+    () =>
+      fields !== savedFields.current ||
+      (savedHtml.current !== null && body.current.html !== savedHtml.current),
+  );
+
   function onTitleChange(value: string) {
     setTitle(value);
     if (!slugEdited.current) setSlug(value.trim() ? slugify(value) : "");
   }
 
   function submit(status: PostStatus) {
+    const sentHtml = body.current.html;
     startTransition(async () => {
       const result = await savePost(
         {
           title,
           slug,
           content: body.current.json,
-          contentHtml: body.current.html,
+          contentHtml: sentHtml,
           status,
           tags: parseTagInput(tags),
           series: series.trim() || null,
@@ -72,6 +85,8 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
         return;
       }
       postId.current = result.id;
+      savedFields.current = fields;
+      savedHtml.current = sentHtml;
       if (isPublished) {
         toast.success("저장했습니다");
         router.refresh();
@@ -148,7 +163,10 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
       </div>
       <RichEditor
         value={initial?.content}
-        onChange={(json, html) => (body.current = { json, html })}
+        onChange={(json, html) => {
+          body.current = { json, html };
+          savedHtml.current ??= html;
+        }}
         uploadImage={(file) => uploadFromBrowser(file, slug)}
       />
       <div className="flex justify-end gap-2">

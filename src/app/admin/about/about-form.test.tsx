@@ -44,6 +44,19 @@ describe("AboutForm", () => {
     expect(uploadFromBrowser).toHaveBeenCalledWith(file, "about");
   });
 
+  it("warns before leaving after the title changes", async () => {
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    render(<AboutForm initial={initial} />);
+    await screen.findByText("기존 소개");
+    expect(unload()).toBe(false);
+    await userEvent.type(screen.getByLabelText("제목"), "!");
+    expect(unload()).toBe(true);
+  });
+
   it("starts from the saved About page", async () => {
     render(<AboutForm initial={initial} />);
     expect(screen.getByLabelText("제목")).toHaveValue("소개");

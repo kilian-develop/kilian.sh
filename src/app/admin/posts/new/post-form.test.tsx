@@ -36,6 +36,22 @@ describe("PostForm", () => {
     expect(uploadFromBrowser).toHaveBeenCalledWith(file, "my-post");
   });
 
+  it("warns before leaving only while there are unsaved changes", async () => {
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    savePost.mockResolvedValue({ ok: true, slug: "hello", id: "1" });
+    render(<PostForm />);
+    await screen.findByRole("button", { name: "굵게" });
+    expect(unload()).toBe(false);
+    await userEvent.type(screen.getByLabelText("제목"), "Hello");
+    expect(unload()).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "임시저장" }));
+    await vi.waitFor(() => expect(unload()).toBe(false));
+  });
+
   it("fills the slug from the title", async () => {
     render(<PostForm />);
     await userEvent.type(screen.getByLabelText("제목"), "Hello 세계");
