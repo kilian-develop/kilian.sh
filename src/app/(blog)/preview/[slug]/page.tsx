@@ -6,6 +6,7 @@ import { PostBody } from "@/components/post/post-body";
 import { PostHeader } from "@/components/post/post-header";
 import { decodeParam } from "@/lib/decode-param";
 import { getPostForPreview } from "@/lib/posts/preview";
+import { PublishButton } from "../publish-button";
 
 export const metadata: Metadata = {
   title: "초안 미리보기",
@@ -38,7 +39,13 @@ export async function PreviewContent({ params }: PreviewProps) {
             공개된 글입니다 · <Link href={publicHref}>공개 페이지 보기</Link>
           </>
         ) : (
-          "초안 미리보기 · 아직 공개되지 않은 글입니다"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>초안 미리보기 · 아직 공개되지 않은 글입니다</span>
+            <span className="flex items-center gap-3">
+              <Link href={`/admin/posts/${post.id}/edit`}>수정하기</Link>
+              <PublishButton id={post.id} slug={post.slug} />
+            </span>
+          </div>
         )}
       </aside>
       <PostHeader post={post} />
