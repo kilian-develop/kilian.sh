@@ -367,3 +367,55 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* ─── Page transitions ─────────────────────────────────────
+ * Pages crossfade when the route changes ((blog)/template.tsx). Short, and clicks
+ * during the fade reach the new page instead of the overlay.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+/* A thin bar while a page takes a moment to arrive (NavigationProgress). */
+.navigation-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  height: 2px;
+  width: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.navigation-progress[data-state="loading"] {
+  width: 85%;
+  opacity: 1;
+  transition:
+    width 8s cubic-bezier(0.1, 0.7, 0.2, 1),
+    opacity 150ms;
+}
+.navigation-progress[data-state="done"] {
+  width: 100%;
+  opacity: 0;
+  transition:
+    width 150ms ease-out,
+    opacity 250ms ease-out 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .navigation-progress[data-state="loading"] {
+    transition: none;
+  }
+}

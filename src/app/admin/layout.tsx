@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ListSkeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { signOut } from "../login/actions";
@@ -29,9 +30,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 p-4">
-        <Suspense
-          fallback={<p className="text-muted-foreground">불러오는 중...</p>}
-        >
+        <Suspense fallback={<ListSkeleton />}>
           <AdminGate>{children}</AdminGate>
         </Suspense>
       </main>

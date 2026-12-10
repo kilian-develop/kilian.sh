@@ -6,6 +6,7 @@ import {
   Noto_Serif_KR,
   Source_Serif_4,
 } from "next/font/google";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { Providers } from "@/components/providers";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { SITE_INTRO, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sourceSerif.variable} ${notoSerifKr.variable} ${notoSansKr.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <NavigationProgress />
         <Providers>{children}</Providers>
         <SiteAnalytics />
       </body>
