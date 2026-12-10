@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/page-metadata";
+import { getSiteIntro } from "@/lib/site-settings";
 import { notFound } from "next/navigation";
 import { PostIndex } from "@/components/post/post-index";
 import { decodeParam } from "@/lib/decode-param";
@@ -33,5 +34,7 @@ export default async function TopicPage({
     !result.posts.some((post) => post.tags.includes(tag))
   )
     notFound();
-  return <PostIndex result={result} activeTag={tag} />;
+  return (
+    <PostIndex result={result} activeTag={tag} intro={await getSiteIntro()} />
+  );
 }

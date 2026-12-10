@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import PrivacyPage, { metadata } from "./page";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/site-settings", () => ({
+  getSiteIntro: async () => "저장된 소개",
+}));
+
+const { default: PrivacyPage, generateMetadata } = await import("./page");
 
 describe("privacy policy page", () => {
   it("says what Google sign-in collects, why, where it is kept and how to ask for deletion", () => {
@@ -28,7 +33,8 @@ describe("privacy policy page", () => {
     ).toHaveAttribute("href", "mailto:audrb96@gmail.com");
   });
 
-  it("has its own canonical address", () => {
+  it("has its own canonical address", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.alternates?.canonical).toBe("/privacy");
   });
 });

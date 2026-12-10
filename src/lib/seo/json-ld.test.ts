@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { blogPostingJsonLd, serializeJsonLd } from "./json-ld";
-import { pageMetadata } from "./page-metadata";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/site-settings", () => ({
+  getSiteIntro: async () => "저장된 소개",
+}));
+
+const { blogPostingJsonLd, serializeJsonLd } = await import("./json-ld");
+const { pageMetadata } = await import("./page-metadata");
 import type { Post } from "@/types/database";
 
 describe("serializeJsonLd", () => {
@@ -39,8 +44,8 @@ describe("blogPostingJsonLd", () => {
 });
 
 describe("pageMetadata", () => {
-  it("keeps the RSS alternate and site open graph defaults next to the canonical", () => {
-    const m = pageMetadata("/archive", { title: "글 목록" });
+  it("keeps the RSS alternate and site open graph defaults next to the canonical", async () => {
+    const m = await pageMetadata("/archive", { title: "글 목록" });
     expect(m.alternates).toEqual({
       canonical: "/archive",
       types: { "application/rss+xml": "/feed.xml" },
@@ -51,6 +56,7 @@ describe("pageMetadata", () => {
       type: "website",
       url: "/archive",
       title: "글 목록",
+      description: "저장된 소개",
       images: ["/opengraph-image"],
     });
   });

@@ -1,5 +1,5 @@
 // 수기로 작성한 타입. Supabase 연결 후 `npx supabase gen types typescript --linked > src/types/database.ts`로 대체할 수 있다.
-// 기준: supabase/migrations/20261209000000_init.sql, 20261209000002_tags.sql, 20261209000003_comment_replies.sql, 20261209000004_post_series.sql
+// 기준: supabase/migrations/20261209000000_init.sql, 20261209000002_tags.sql, 20261209000003_comment_replies.sql, 20261209000004_post_series.sql, 20261210000002_site_settings.sql
 
 export type Json =
   | string
@@ -60,6 +60,12 @@ export type Comment = {
   created_at: string;
 };
 
+export type SiteSettings = {
+  id: number;
+  intro: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -76,6 +82,11 @@ export type Database = {
         Comment,
         Pick<Comment, "post_id" | "body"> & Partial<Pick<Comment, "parent_id">>,
         Pick<Comment, "body">
+      >;
+      site_settings: Table<
+        SiteSettings,
+        Pick<SiteSettings, "intro"> & Partial<Pick<SiteSettings, "id">>,
+        Partial<Pick<SiteSettings, "intro">>
       >;
     };
     Views: Record<never, never>;

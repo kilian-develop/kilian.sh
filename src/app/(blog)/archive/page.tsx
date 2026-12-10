@@ -6,9 +6,11 @@ import { PostList } from "@/components/post/post-list";
 import { yearOf } from "@/lib/format-date";
 import { getPublishedPosts, type PostSummary } from "@/lib/posts/queries";
 
-export const metadata: Metadata = pageMetadata("/archive", {
-  title: "글 목록",
-});
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("/archive", {
+    title: "글 목록",
+  });
+}
 
 function byYear(posts: PostSummary[]): [number, PostSummary[]][] {
   const groups = new Map<number, PostSummary[]>();
