@@ -76,6 +76,19 @@ describe("getPublishedPosts", () => {
 });
 
 describe("getPublishedPost", () => {
+  it("leaves the editor's document JSON out of the cached post", async () => {
+    calls.length = 0;
+    createPublicClient.mockReturnValue(fakeClient({ data: null, error: null }));
+    await getPublishedPost("a");
+    const [, [columns]] = calls.find(([m]) => m === "select")!;
+    const list = String(columns)
+      .split(",")
+      .map((c) => c.trim());
+    expect(list).toContain("content_html");
+    expect(list).not.toContain("content");
+    expect(list).not.toContain("*");
+  });
+
   it("returns null instead of throwing when Supabase is not set up", async () => {
     createPublicClient.mockReturnValue(null);
     expect(await getPublishedPost("hello")).toBeNull();

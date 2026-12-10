@@ -61,7 +61,9 @@ describe("AccountMenu", () => {
     viewer = user(true);
     const u = userEvent.setup();
     render(<AccountMenu />);
-    await u.click(screen.getByRole("button", { name: "kilian 계정 메뉴" }));
+    await u.click(
+      await screen.findByRole("button", { name: "kilian 계정 메뉴" }),
+    );
     expect(await screen.findByText("kilian")).toBeInTheDocument();
     await u.click(screen.getByRole("menuitem", { name: "관리자 화면" }));
     expect(push).toHaveBeenCalledWith("/admin");
@@ -73,7 +75,9 @@ describe("AccountMenu", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const u = userEvent.setup();
     render(<AccountMenu />);
-    await u.click(screen.getByRole("button", { name: "kilian 계정 메뉴" }));
+    await u.click(
+      await screen.findByRole("button", { name: "kilian 계정 메뉴" }),
+    );
     expect(screen.queryByRole("menuitem", { name: "관리자 화면" })).toBeNull();
     await u.click(await screen.findByRole("menuitem", { name: "로그아웃" }));
     expect(signOut).toHaveBeenCalled();

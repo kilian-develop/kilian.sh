@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-/** Matches the comments_body_check constraint in the database. */
-export const COMMENT_MAX_LENGTH = 2000;
+import { COMMENT_MAX_LENGTH } from "./limits";
+
+export { COMMENT_MAX_LENGTH };
 
 export const commentBodySchema = z
   .string()

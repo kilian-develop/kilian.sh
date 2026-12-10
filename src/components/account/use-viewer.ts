@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 export type Viewer =
   | { status: "loading" }
@@ -27,6 +26,8 @@ export function useViewer(recheckKey = ""): Viewer {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Loaded on demand: most readers never sign in, so the client stays out of the first load.
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const user = supabase
         ? (await supabase.auth.getSession()).data.session?.user

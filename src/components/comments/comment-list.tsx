@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { addComment, deleteComment, editComment } from "@/lib/comments/actions";
-import { COMMENT_MAX_LENGTH } from "@/lib/comments/schema";
+import { COMMENT_MAX_LENGTH } from "@/lib/comments/limits";
 import type { CommentThread, ThreadComment } from "@/lib/comments/thread";
 import { formatDate } from "@/lib/format-date";
 
