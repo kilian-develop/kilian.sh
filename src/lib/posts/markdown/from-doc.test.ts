@@ -29,7 +29,7 @@ describe("docToMarkdown round trip", () => {
     table:
       "<table><tbody><tr><th><p>구분</p></th><th><p>Retry</p></th></tr><tr><td><p><strong>목표</strong></p></td><td><p>a | b</p></td></tr></tbody></table>",
     "bold quote before a Korean particle":
-      "<p>여기서의 <strong>\"조금 있다가\"</strong>는 얼마일까요?</p>",
+      '<p>여기서의 <strong>"조금 있다가"</strong>는 얼마일까요?</p>',
     "table with a pipe in code":
       "<table><tbody><tr><th><p>식</p></th></tr><tr><td><p><code>a|b</code> 와 c</p></td></tr></tbody></table>",
     blockquote: "<blockquote><p>인용 첫 줄</p><p>둘째 문단</p></blockquote>",
