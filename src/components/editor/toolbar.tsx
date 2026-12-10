@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import {
   BoldIcon,
+  CaptionsIcon,
   CodeSquareIcon,
   Heading2Icon,
   Heading3Icon,
@@ -28,9 +29,17 @@ type Item = {
   isEnabled?: (editor: Editor) => boolean;
 };
 
+/** Asks for an image description (alt): read aloud by screen readers and used by search. */
+export function askAlt(message: string, current = ""): string | null {
+  const alt = window.prompt(message, current);
+  return alt == null ? null : alt.trim();
+}
+
 function promptImage(editor: Editor) {
   const src = window.prompt("이미지 주소");
-  if (src) editor.chain().focus().setImage({ src }).run();
+  if (!src) return;
+  const alt = askAlt("이미지 설명 (비워 둬도 됩니다)") ?? "";
+  editor.chain().focus().setImage({ src, alt }).run();
 }
 
 const ITEMS: Item[] = [
@@ -125,6 +134,16 @@ const ITEMS: Item[] = [
     label: "이미지 주소",
     icon: ImageIcon,
     run: (e) => promptImage(e),
+  },
+  {
+    label: "이미지 설명",
+    icon: CaptionsIcon,
+    run: (e) => {
+      const alt = askAlt("이미지 설명", e.getAttributes("image").alt ?? "");
+      if (alt !== null)
+        e.chain().focus().updateAttributes("image", { alt }).run();
+    },
+    isEnabled: (e) => e.isActive("image"),
   },
 ];
 
