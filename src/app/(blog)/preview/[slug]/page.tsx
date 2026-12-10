@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PostSkeleton } from "@/components/ui/skeleton";
 import { PostBody } from "@/components/post/post-body";
 import { PostHeader } from "@/components/post/post-header";
 import { decodeParam } from "@/lib/decode-param";
@@ -49,7 +50,7 @@ export async function PreviewContent({ params }: PreviewProps) {
 
 export default function PreviewPage({ params }: PreviewProps) {
   return (
-    <Suspense fallback={<p className="text-ink-3">불러오는 중...</p>}>
+    <Suspense fallback={<PostSkeleton />}>
       <PreviewContent params={params} />
     </Suspense>
   );
