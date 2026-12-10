@@ -20,7 +20,7 @@ export async function getCommentThread(postId: string): Promise<CommentThread> {
 
   const { data: rows, error } = await supabase
     .from("comments")
-    .select("id, user_id, parent_id, body, deleted_at, created_at")
+    .select("id, user_id, parent_id, body, deleted_at, edited_at, created_at")
     .eq("post_id", postId)
     .order("created_at", { ascending: true });
   if (error || !rows) {

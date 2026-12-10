@@ -18,11 +18,25 @@ vi.mock("./notify", () => ({
   notifyNewComment: (...a: unknown[]) => notifyNewComment(...a),
 }));
 
-const { addComment, deleteComment } = await import("./actions");
+const { addComment, deleteComment, editComment } = await import("./actions");
 const { commentsTag } = await import("./cache-tags");
 
 const insert = vi.fn();
 const rpc = vi.fn();
+const update = vi.fn();
+const updateFilters: unknown[][] = [];
+let updated: { data: unknown; error: unknown } = {
+  data: [{ id: "c1" }],
+  error: null,
+};
+function updateChain(values: unknown) {
+  update(values);
+  const b = {
+    eq: (...a: unknown[]) => (updateFilters.push(a), b),
+    select: async () => updated,
+  };
+  return b;
+}
 let user: { id: string } | null = { id: "u1" };
 
 let commenterRole = "user";
@@ -43,11 +57,13 @@ beforeEach(() => {
   notifyConfig = { apiKey: "k", to: "me@x.test", from: "f" };
   insert.mockResolvedValue({ error: null });
   rpc.mockResolvedValue({ error: null });
+  updateFilters.length = 0;
+  updated = { data: [{ id: "c1" }], error: null };
   createClient.mockResolvedValue({
     auth: { getUser: async () => ({ data: { user } }) },
     from: (table: string) =>
       table === "comments"
-        ? { insert }
+        ? { insert, update: updateChain }
         : table === "posts"
           ? row({ title: "동시성", slug: "동시성-제어" })
           : row({ display_name: "독자", role: commenterRole }),
@@ -172,5 +188,41 @@ describe("deleteComment", () => {
     expect(await deleteComment({ commentId: "c1", postId: "p1" })).toEqual({
       error: "로그인이 필요합니다",
     });
+  });
+});
+
+describe("editComment", () => {
+  it("saves the trimmed text of that comment and refreshes the post's comments", async () => {
+    expect(
+      await editComment({
+        commentId: "c1",
+        postId: "p1",
+        body: "  고친 내용 ",
+      }),
+    ).toEqual({});
+    expect(update).toHaveBeenCalledWith({ body: "고친 내용" });
+    expect(updateFilters).toContainEqual(["id", "c1"]);
+    expect(updateTag).toHaveBeenCalledWith(commentsTag("p1"));
+  });
+
+  it("refuses empty text, guests, and comments that are not the reader's own", async () => {
+    expect(
+      await editComment({ commentId: "c1", postId: "p1", body: "  " }),
+    ).toEqual({
+      error: expect.any(String),
+    });
+    updated = { data: [], error: null };
+    expect(
+      await editComment({ commentId: "c1", postId: "p1", body: "x" }),
+    ).toEqual({
+      error: "이 댓글은 고칠 수 없습니다",
+    });
+    user = null;
+    expect(
+      await editComment({ commentId: "c1", postId: "p1", body: "x" }),
+    ).toEqual({
+      error: "로그인이 필요합니다",
+    });
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

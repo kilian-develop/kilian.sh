@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { addComment, deleteComment } from "@/lib/comments/actions";
+import { addComment, deleteComment, editComment } from "@/lib/comments/actions";
 import { COMMENT_MAX_LENGTH } from "@/lib/comments/schema";
 import type { CommentThread, ThreadComment } from "@/lib/comments/thread";
 import { formatDate } from "@/lib/format-date";
@@ -72,11 +72,14 @@ function CommentItem({
   canReply: boolean;
 }) {
   const [replying, setReplying] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [isDeleting, startDelete] = useTransition();
   const user = viewer.status === "user" ? viewer : null;
   const mayDelete =
     !comment.deleted && !!user && (user.isAdmin || user.id === comment.userId);
   const mayReply = canReply && !comment.deleted && !!user;
+  // Only the author: the admin may delete others' words but not rewrite them.
+  const mayEdit = !comment.deleted && !!user && user.id === comment.userId;
 
   const remove = () => {
     if (!window.confirm("이 댓글을 지울까요?")) return;
@@ -103,11 +106,29 @@ function CommentItem({
             <time dateTime={comment.createdAt} className="text-ink-3">
               {formatDate(comment.createdAt)}
             </time>
+            {comment.editedAt && (
+              <span
+                className="text-ink-3 text-xs"
+                title={`${formatDate(comment.editedAt)} 수정`}
+              >
+                (수정됨)
+              </span>
+            )}
           </header>
-          <p className="pl-[38px] text-[15px] leading-[1.75] break-words whitespace-pre-wrap">
-            {comment.body}
-          </p>
-          {(mayReply || mayDelete) && (
+          {editing ? (
+            <div className="pl-[38px]">
+              <EditForm
+                comment={comment}
+                postId={postId}
+                onDone={() => setEditing(false)}
+              />
+            </div>
+          ) : (
+            <p className="pl-[38px] text-[15px] leading-[1.75] break-words whitespace-pre-wrap">
+              {comment.body}
+            </p>
+          )}
+          {!editing && (mayReply || mayEdit || mayDelete) && (
             <div className="text-ink-3 mt-1 flex gap-1 pl-[30px]">
               {mayReply && (
                 <Button
@@ -117,6 +138,15 @@ function CommentItem({
                   onClick={() => setReplying((open) => !open)}
                 >
                   답글
+                </Button>
+              )}
+              {mayEdit && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setEditing(true)}
+                >
+                  수정
                 </Button>
               )}
               {mayDelete && (
@@ -251,6 +281,72 @@ function CommentForm({
         )}
         <Button type="submit" size="sm" disabled={isPending || !body.trim()}>
           {isPending ? "저장 중..." : `${label} 남기기`}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EditForm({
+  comment,
+  postId,
+  onDone,
+}: {
+  comment: ThreadComment;
+  postId: string;
+  onDone: () => void;
+}) {
+  const [body, setBody] = useState(comment.body);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const id = `comment-edit-${comment.id}`;
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    startTransition(async () => {
+      const result = await editComment({
+        commentId: comment.id,
+        postId,
+        body,
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onDone();
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-2">
+      <label htmlFor={id} className="sr-only">
+        댓글 수정
+      </label>
+      <textarea
+        id={id}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        maxLength={COMMENT_MAX_LENGTH}
+        rows={3}
+        autoFocus
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive w-full resize-y rounded-lg border bg-transparent px-3 py-2 text-[15px] leading-relaxed outline-none focus-visible:ring-3"
+      />
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center justify-end gap-2">
+        <span className="text-ink-3 mr-auto text-xs tabular-nums">
+          {body.length}/{COMMENT_MAX_LENGTH}
+        </span>
+        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          취소
+        </Button>
+        <Button type="submit" size="sm" disabled={isPending || !body.trim()}>
+          {isPending ? "저장 중..." : "수정 완료"}
         </Button>
       </div>
     </form>

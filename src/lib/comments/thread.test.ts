@@ -6,6 +6,7 @@ const row = (r: Partial<CommentRow> & Pick<CommentRow, "id">): CommentRow => ({
   parent_id: null,
   body: "본문",
   deleted_at: null,
+  edited_at: null,
   created_at: "2026-12-01T00:00:00Z",
   ...r,
 });
@@ -101,5 +102,25 @@ describe("buildThread", () => {
       profiles,
     );
     expect(count).toBe(3);
+  });
+
+  it("carries when a comment was edited, and hides it for deleted ones", () => {
+    const { comments } = buildThread(
+      [
+        row({ id: "e", edited_at: "2026-12-02T00:00:00Z" }),
+        row({
+          id: "d",
+          deleted_at: "2026-12-03T00:00:00Z",
+          edited_at: "2026-12-02T00:00:00Z",
+        }),
+        row({ id: "r", parent_id: "d" }),
+      ],
+      profiles,
+    );
+    expect(comments.map((c) => [c.id, c.editedAt])).toEqual([
+      ["e", "2026-12-02T00:00:00Z"],
+      ["d", null],
+    ]);
+    expect(comments[1].replies[0].editedAt).toBeNull();
   });
 });
