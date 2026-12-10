@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { RichEditor } from "@/components/editor/rich-editor";
+import { uploadFromBrowser } from "@/lib/posts/upload-from-browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -148,6 +149,7 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
       <RichEditor
         value={initial?.content}
         onChange={(json, html) => (body.current = { json, html })}
+        uploadImage={(file) => uploadFromBrowser(file, slug)}
       />
       <div className="flex justify-end gap-2">
         {isPublished ? (

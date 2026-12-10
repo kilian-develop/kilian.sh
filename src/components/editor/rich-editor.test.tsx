@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RichEditor } from "./rich-editor";
 
@@ -28,6 +29,7 @@ describe("RichEditor", () => {
       "코드블록",
       "링크",
       "이미지",
+      "이미지 주소",
       "각주",
     ]) {
       expect(await screen.findByRole("button", { name })).toBeInTheDocument();
@@ -73,5 +75,87 @@ describe("RichEditor", () => {
     const [json, html] = onChange.mock.calls.at(-1)!;
     expect(json.content[0].type).toBe("heading");
     expect(html).toContain("<h2>");
+  });
+
+  describe("image upload", () => {
+    const png = () =>
+      new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], "shot.png", {
+        type: "image/png",
+      });
+    const images = (onChange: ReturnType<typeof vi.fn>) =>
+      JSON.stringify(onChange.mock.lastCall![0]).match(/"src":"[^"]+"/g);
+
+    it("uploads a picked file and inserts the returned URL", async () => {
+      const onChange = vi.fn();
+      const uploadImage = vi.fn(async () => ({
+        ok: true as const,
+        url: "https://cdn.test/shot.png",
+      }));
+      render(
+        <RichEditor
+          value={doc}
+          onChange={onChange}
+          uploadImage={uploadImage}
+        />,
+      );
+      await screen.findByText("초기 본문");
+      await userEvent.upload(screen.getByLabelText("이미지 파일"), png());
+      expect(uploadImage).toHaveBeenCalledWith(expect.any(File));
+      await vi.waitFor(() =>
+        expect(images(onChange)).toEqual(['"src":"https://cdn.test/shot.png"']),
+      );
+    });
+
+    it("uploads an image pasted into the body", async () => {
+      const onChange = vi.fn();
+      const uploadImage = vi.fn(async () => ({
+        ok: true as const,
+        url: "https://cdn.test/p.png",
+      }));
+      render(
+        <RichEditor
+          value={doc}
+          onChange={onChange}
+          uploadImage={uploadImage}
+        />,
+      );
+      const body = await screen.findByText("초기 본문");
+      fireEvent.paste(body, {
+        clipboardData: {
+          files: [png()],
+          items: [],
+          types: ["Files"],
+          getData: () => "",
+        },
+      });
+      await vi.waitFor(() =>
+        expect(images(onChange)).toEqual(['"src":"https://cdn.test/p.png"']),
+      );
+    });
+
+    it("shows the upload error and inserts nothing", async () => {
+      const onChange = vi.fn();
+      const uploadImage = vi.fn(async () => ({
+        ok: false as const,
+        error: "png, jpg, gif, webp 이미지만 올릴 수 있습니다",
+      }));
+      const onError = vi.fn();
+      render(
+        <RichEditor
+          value={doc}
+          onChange={onChange}
+          uploadImage={uploadImage}
+          onError={onError}
+        />,
+      );
+      await screen.findByText("초기 본문");
+      await userEvent.upload(screen.getByLabelText("이미지 파일"), png());
+      await vi.waitFor(() =>
+        expect(onError).toHaveBeenCalledWith(
+          "png, jpg, gif, webp 이미지만 올릴 수 있습니다",
+        ),
+      );
+      expect(images(onChange)).toBeNull();
+    });
   });
 });

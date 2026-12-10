@@ -10,6 +10,10 @@ vi.mock("../actions", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn() }),
 }));
+const uploadFromBrowser = vi.fn();
+vi.mock("@/lib/posts/upload-from-browser", () => ({
+  uploadFromBrowser: (...a: unknown[]) => uploadFromBrowser(...a),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { PostForm } = await import("./post-form");
@@ -18,6 +22,18 @@ describe("PostForm", () => {
   beforeEach(() => {
     savePost.mockReset();
     push.mockReset();
+  });
+
+  it("uploads editor images into the post's folder", async () => {
+    uploadFromBrowser.mockResolvedValue({
+      ok: true,
+      url: "https://cdn.test/a.png",
+    });
+    render(<PostForm />);
+    await userEvent.type(screen.getByLabelText("주소"), "my-post");
+    const file = new File(["x"], "a.png", { type: "image/png" });
+    await userEvent.upload(await screen.findByLabelText("이미지 파일"), file);
+    expect(uploadFromBrowser).toHaveBeenCalledWith(file, "my-post");
   });
 
   it("fills the slug from the title", async () => {

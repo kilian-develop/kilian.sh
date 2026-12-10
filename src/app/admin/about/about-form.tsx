@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { RichEditor } from "@/components/editor/rich-editor";
+import { ABOUT_SLUG } from "@/lib/site";
+import { uploadFromBrowser } from "@/lib/posts/upload-from-browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,6 +53,7 @@ export function AboutForm({ initial }: { initial: AboutDraft | null }) {
       <RichEditor
         value={startContent}
         onChange={(json, html) => (body.current = { json, html })}
+        uploadImage={(file) => uploadFromBrowser(file, ABOUT_SLUG)}
         placeholder="자기소개를 적어 보세요..."
       />
       <div className="flex justify-end">
