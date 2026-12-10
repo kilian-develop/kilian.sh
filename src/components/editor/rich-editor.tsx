@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import type { UploadImageResult } from "@/lib/posts/image-upload";
 import { contentExtensions } from "./extensions";
-import { Toolbar } from "./toolbar";
+import { askAlt, Toolbar } from "./toolbar";
 
 type RichEditorProps = {
   value?: JSONContent;
@@ -59,7 +59,8 @@ export function RichEditor({
         upload.current.onError(result.error);
         continue;
       }
-      const image = { type: "image", attrs: { src: result.url, alt: "" } };
+      const alt = askAlt(`이미지 설명 (${file.name}, 비워 둬도 됩니다)`) ?? "";
+      const image = { type: "image", attrs: { src: result.url, alt } };
       if (pos === undefined) editor.chain().focus().insertContent(image).run();
       else {
         editor.chain().insertContentAt(pos, image).run();

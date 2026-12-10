@@ -30,6 +30,7 @@ describe("RichEditor", () => {
       "링크",
       "이미지",
       "이미지 주소",
+      "이미지 설명",
       "각주",
     ]) {
       expect(await screen.findByRole("button", { name })).toBeInTheDocument();
@@ -84,6 +85,34 @@ describe("RichEditor", () => {
       });
     const images = (onChange: ReturnType<typeof vi.fn>) =>
       JSON.stringify(onChange.mock.lastCall![0]).match(/"src":"[^"]+"/g);
+
+    it("asks for a description after the upload and stores it as alt", async () => {
+      const prompt = vi.spyOn(window, "prompt").mockReturnValue("  구조도  ");
+      const onChange = vi.fn();
+      const uploadImage = vi.fn(async () => ({
+        ok: true as const,
+        url: "https://cdn.test/d.png",
+      }));
+      render(
+        <RichEditor
+          value={doc}
+          onChange={onChange}
+          uploadImage={uploadImage}
+        />,
+      );
+      await screen.findByText("초기 본문");
+      await userEvent.upload(screen.getByLabelText("이미지 파일"), png());
+      await vi.waitFor(() =>
+        expect(JSON.stringify(onChange.mock.lastCall![0])).toContain(
+          '"alt":"구조도"',
+        ),
+      );
+      expect(prompt).toHaveBeenCalledWith(
+        "이미지 설명 (shot.png, 비워 둬도 됩니다)",
+        "",
+      );
+      prompt.mockRestore();
+    });
 
     it("uploads a picked file and inserts the returned URL", async () => {
       const onChange = vi.fn();
