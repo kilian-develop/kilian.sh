@@ -55,6 +55,8 @@ export type Comment = {
   /** Empty once deleted_at is set (kept only so its replies stay attached). */
   body: string;
   deleted_at: string | null;
+  /** Set by the database when the author changes the text. */
+  edited_at: string | null;
   created_at: string;
 };
 
@@ -72,7 +74,8 @@ export type Database = {
       >;
       comments: Table<
         Comment,
-        Pick<Comment, "post_id" | "body"> & Partial<Pick<Comment, "parent_id">>
+        Pick<Comment, "post_id" | "body"> & Partial<Pick<Comment, "parent_id">>,
+        Pick<Comment, "body">
       >;
     };
     Views: Record<never, never>;

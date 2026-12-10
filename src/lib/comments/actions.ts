@@ -97,3 +97,36 @@ export async function deleteComment({
   updateTag(commentsTag(postId));
   return {};
 }
+
+/** Changes the text of the reader's own comment; the database refuses anyone else's. */
+export async function editComment(input: {
+  commentId: string;
+  postId: string;
+  body: string;
+}): Promise<ActionResult> {
+  const body = commentBodySchema.safeParse(input.body);
+  if (!body.success) return { error: body.error.issues[0].message };
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "댓글을 고치지 못했습니다" };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "로그인이 필요합니다" };
+
+  const { data, error } = await supabase
+    .from("comments")
+    .update({ body: body.data })
+    .eq("id", input.commentId)
+    .select("id");
+  if (error) {
+    return {
+      error:
+        error.code === "23514" ? error.message : "댓글을 고치지 못했습니다",
+    };
+  }
+  // RLS hides rows the reader may not change: nothing updated means not theirs (or deleted).
+  if (!data?.length) return { error: "이 댓글은 고칠 수 없습니다" };
+  updateTag(commentsTag(input.postId));
+  return {};
+}

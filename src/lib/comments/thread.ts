@@ -2,7 +2,13 @@ import type { Comment, Profile } from "@/types/database";
 
 export type CommentRow = Pick<
   Comment,
-  "id" | "user_id" | "parent_id" | "body" | "deleted_at" | "created_at"
+  | "id"
+  | "user_id"
+  | "parent_id"
+  | "body"
+  | "deleted_at"
+  | "edited_at"
+  | "created_at"
 >;
 export type CommentAuthor = Pick<
   Profile,
@@ -16,6 +22,8 @@ export type ThreadComment = {
   author: { name: string; avatarUrl: string | null; isAdmin: boolean } | null;
   body: string;
   createdAt: string;
+  /** When the author last changed the text; null if never, or once deleted. */
+  editedAt: string | null;
   deleted: boolean;
   replies: ThreadComment[];
 };
@@ -52,6 +60,7 @@ export function buildThread(
           },
       body: deleted ? "" : r.body,
       createdAt: r.created_at,
+      editedAt: deleted ? null : r.edited_at,
       deleted,
       replies,
     };
