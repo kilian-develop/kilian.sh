@@ -100,7 +100,7 @@ describe("renderPostHtml — review fixes", () => {
 describe("renderPostHtml — passthrough", () => {
   it("returns HTML without notes, code or images unchanged", () => {
     const html =
-      '<blockquote><p>q</p></blockquote><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul>';
+      "<blockquote><p>q</p></blockquote><p>a <strong>b</strong></p><ul><li><p>c</p></li></ul>";
     expect(renderPostHtml(html)).toBe(html);
   });
 });

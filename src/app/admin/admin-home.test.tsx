@@ -20,6 +20,10 @@ describe("admin dashboard", () => {
       "href",
       "/admin/posts/new",
     );
+    expect(screen.getByText("댓글 관리").closest("a")).toHaveAttribute(
+      "href",
+      "/admin/comments",
+    );
     expect(
       error.mock.calls.some((c) => String(c[0]).includes("nativeButton")),
     ).toBe(false);
