@@ -42,14 +42,14 @@ Supabase를 연결하지 않아도 실행됩니다. 이때 홈에는 연결 안�
    (`..._init.sql` → `..._grants.sql` → `..._tags.sql`. 최근 프로젝트는 테이블 권한을 자동으로 주지 않아서 grants가 꼭 필요합니다)
    이미 실행한 파일은 건너뛰고, 새로 추가된 파일만 순서대로 실행하면 됩니다. (예: 댓글 답글용 `..._comment_replies.sql`)
    (Supabase CLI를 쓴다면 `npx supabase link` 후 `npx supabase db push`)
-4. **Authentication → Users → Add user**로 관리자 계정(이메일/비밀번호)을 만듭니다.
+4. **Authentication → Users → Add user**로 관리자 계정을 만듭니다. 이메일은 **관리자가 쓰는 구글 계정 주소**로 하세요. 사이트에는 구글로만 로그인하고(같은 이메일이면 같은 계정으로 연결됩니다), 비밀번호는 MCP 글쓰기 도구(`BLOG_ADMIN_EMAIL`/`BLOG_ADMIN_PASSWORD`)만 씁니다.
 5. SQL Editor에서 그 계정을 관리자로 지정합니다.
    ```sql
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = '내-이메일@example.com');
    ```
 6. **Authentication → Sign In / Providers**의 "Allow new users to sign up"은 **켜 둡니다.** 독자가 구글로 처음 로그인할 때 계정이 만들어져야 댓글을 쓸 수 있습니다. 관리자 화면은 role로 막혀 있습니다.
-7. 개발 서버를 다시 시작하고 `/login`으로 로그인한 뒤 `/admin/posts/new`에서 글을 씁니다.
+7. 개발 서버를 다시 시작하고 `/login`에서 구글로 로그인한 뒤 `/admin/posts/new`에서 글을 씁니다.
 
 선택: `npx supabase gen types typescript --linked > src/types/database.ts`로 DB 타입을 자동 생성 타입으로 바꿀 수 있습니다.
 

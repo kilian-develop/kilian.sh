@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/card";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { GoogleSignInButton } from "./google-button";
-import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "로그인" };
 
@@ -28,12 +27,6 @@ function LoginOptions({
         </p>
       )}
       <GoogleSignInButton next={next} />
-      <div className="grid gap-4">
-        <p className="text-ink-3 border-rule border-t pt-4 text-xs">
-          관리자는 이메일로 로그인할 수도 있습니다.
-        </p>
-        <LoginForm next={next} />
-      </div>
     </div>
   );
 }
