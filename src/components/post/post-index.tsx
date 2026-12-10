@@ -31,7 +31,6 @@ export function PostIndex({
     <section>
       <p className="text-ink-2 max-w-measure mb-7 text-base leading-relaxed">
         {SITE_INTRO}
-        {posts.length > 0 && ` 지금까지 ${posts.length}편을 썼습니다.`}
       </p>
       {posts.length === 0 ? (
         <EmptyState>아직 발행된 글이 없습니다.</EmptyState>
