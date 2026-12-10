@@ -13,6 +13,12 @@ export type PostSummary = Pick<
 
 const SUMMARY_COLUMNS = "slug, title, excerpt, published_at, updated_at, tags";
 
+/** A published post as readers see it: the editor's document JSON stays out of the cache. */
+export type PublicPost = Omit<Post, "content">;
+
+const PUBLIC_POST_COLUMNS =
+  "id, slug, title, content_html, excerpt, cover_image, status, published_at, tags, series, series_order, created_at, updated_at";
+
 export type PostsResult =
   | { status: "ok"; posts: PostSummary[] }
   | { status: "unconfigured" }
@@ -47,7 +53,9 @@ export async function getPublishedPosts(): Promise<PostsResult> {
 }
 
 /** A published post by slug. null when missing, when Supabase is not configured, or for the About page. */
-export async function getPublishedPost(slug: string): Promise<Post | null> {
+export async function getPublishedPost(
+  slug: string,
+): Promise<PublicPost | null> {
   "use cache";
   cacheTag(POSTS_TAG);
   cacheLife("hours");
@@ -57,7 +65,7 @@ export async function getPublishedPost(slug: string): Promise<Post | null> {
 }
 
 /** The published About page, or null when it has not been written yet. */
-export async function getAboutPost(): Promise<Post | null> {
+export async function getAboutPost(): Promise<PublicPost | null> {
   "use cache";
   cacheTag(POSTS_TAG);
   cacheLife("hours");
@@ -65,12 +73,12 @@ export async function getAboutPost(): Promise<Post | null> {
   return readPublished(ABOUT_SLUG);
 }
 
-async function readPublished(slug: string): Promise<Post | null> {
+async function readPublished(slug: string): Promise<PublicPost | null> {
   const supabase = createPublicClient();
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("posts")
-    .select("*")
+    .select(PUBLIC_POST_COLUMNS)
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
