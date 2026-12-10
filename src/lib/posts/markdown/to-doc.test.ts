@@ -89,6 +89,31 @@ describe("markdownToDoc", () => {
     expect(JSON.stringify(table)).toContain('"bold"');
   });
 
+  it("bolds text that starts or ends with punctuation next to Korean", () => {
+    const bold = (md: string) =>
+      find(markdownToDoc(md).content, "text")
+        .filter((t) => t.marks?.some((m) => m.type === "bold"))
+        .map((t) => t.text)
+        .join("|");
+    expect(bold('여기서의 **"조금 있다가"**는 얼마일까요?')).toBe(
+      '"조금 있다가"',
+    );
+    expect(bold('이를 **"경쟁한다(herd)"**고 부릅니다')).toBe(
+      '"경쟁한다(herd)"',
+    );
+    expect(bold("**작업별 상한(`max`)**이 있습니다")).toBe(
+      "작업별 상한(|)", // the code mark excludes bold in the editor
+    );
+    expect(bold('결국**"임대"**를 셉니다')).toBe('"임대"');
+  });
+
+  it("leaves ordinary bold and non-bold stars alone", () => {
+    const { html } = markdownToDoc("**굵게**와 ** 띄움** 그리고 2 ** 3 ** 4");
+    expect(html).toContain("<strong>굵게</strong>와");
+    expect(html).toContain("** 띄움**");
+    expect(html).toContain("2 ** 3 ** 4");
+  });
+
   it("keeps raw HTML as text and warns", () => {
     const { content, warnings } = markdownToDoc("<div>안녕</div>");
     expect(warnings).toEqual(["HTML은 지원하지 않아 텍스트로 넣었습니다"]);
