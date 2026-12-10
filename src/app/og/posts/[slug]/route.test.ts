@@ -37,7 +37,7 @@ describe("GET /og/posts/[slug]", () => {
     await call("nope");
     expect(ogCard).toHaveBeenLastCalledWith({
       title: "kilian.sh",
-      meta: "서버 개발을 하며 배우고 고민한 것을 적습니다.",
+      meta: "도메인에서 출발해 시스템을 고민하는 백엔드 개발자의 기록입니다.",
     });
   });
 });
