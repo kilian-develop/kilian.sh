@@ -26,6 +26,10 @@ describe("docToMarkdown round trip", () => {
       "<ul><li><p>하나</p><ul><li><p>둘</p><ol><li><p>셋</p></li></ol></li></ul></li><li><p>넷</p></li></ul>",
     "ordered list start":
       '<ol start="3"><li><p>셋</p></li><li><p>넷</p></li></ol>',
+    table:
+      "<table><tbody><tr><th><p>구분</p></th><th><p>Retry</p></th></tr><tr><td><p><strong>목표</strong></p></td><td><p>a | b</p></td></tr></tbody></table>",
+    "table with a pipe in code":
+      "<table><tbody><tr><th><p>식</p></th></tr><tr><td><p><code>a|b</code> 와 c</p></td></tr></tbody></table>",
     blockquote: "<blockquote><p>인용 첫 줄</p><p>둘째 문단</p></blockquote>",
     "rule and hard break": "<p>위</p><hr><p>한 줄<br>다음 줄</p>",
     "image in a list item":
@@ -86,5 +90,17 @@ describe("docToMarkdown output", () => {
     expect(warnings).toEqual([
       "마크다운으로 바꿀 수 없는 요소(mystery)는 텍스트만 넣었습니다",
     ]);
+  });
+});
+
+describe("docToMarkdown tables", () => {
+  it("writes a GFM table with the first row as header and escaped pipes", () => {
+    const doc = editorDoc(
+      "<table><tbody><tr><th><p>구분</p></th><th><p>Retry</p></th></tr><tr><td><p>목표</p></td><td><p>a | b</p></td></tr></tbody></table>",
+    );
+    expect(docToMarkdown(doc)).toEqual({
+      markdown: "| 구분 | Retry |\n| --- | --- |\n| 목표 | a \\| b |\n",
+      warnings: [],
+    });
   });
 });

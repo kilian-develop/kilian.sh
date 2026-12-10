@@ -1,4 +1,5 @@
 import Image from "@tiptap/extension-image";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { CodeBlock } from "./code-block";
 import { Footnote } from "./footnote";
@@ -15,4 +16,6 @@ export const contentExtensions = [
   CodeBlock,
   Footnote,
   Image,
+  // Column widths are not stored: posts render at the reading width.
+  TableKit.configure({ table: { resizable: false } }),
 ];

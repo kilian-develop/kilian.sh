@@ -3,7 +3,13 @@
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import {
+  BetweenHorizontalEndIcon,
+  BetweenVerticalEndIcon,
   BoldIcon,
+  Columns3Icon,
+  Grid2x2XIcon,
+  Rows3Icon,
+  TableIcon,
   CaptionsIcon,
   CodeSquareIcon,
   Heading2Icon,
@@ -27,7 +33,11 @@ type Item = {
   run: (editor: Editor, ctx: { pickImage?: () => void }) => void;
   isActive?: (editor: Editor) => boolean;
   isEnabled?: (editor: Editor) => boolean;
+  /** Shown only while this holds (e.g. table controls inside a table). */
+  isVisible?: (editor: Editor) => boolean;
 };
+
+const inTable = (e: Editor) => e.isActive("table");
 
 /** Asks for an image description (alt): read aloud by screen readers and used by search. */
 export function askAlt(message: string, current = ""): string | null {
@@ -145,6 +155,47 @@ const ITEMS: Item[] = [
     },
     isEnabled: (e) => e.isActive("image"),
   },
+  {
+    label: "표",
+    icon: TableIcon,
+    run: (e) =>
+      e
+        .chain()
+        .focus()
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run(),
+    isActive: inTable,
+  },
+  {
+    label: "행 추가",
+    icon: BetweenHorizontalEndIcon,
+    run: (e) => e.chain().focus().addRowAfter().run(),
+    isVisible: inTable,
+  },
+  {
+    label: "열 추가",
+    icon: BetweenVerticalEndIcon,
+    run: (e) => e.chain().focus().addColumnAfter().run(),
+    isVisible: inTable,
+  },
+  {
+    label: "행 삭제",
+    icon: Rows3Icon,
+    run: (e) => e.chain().focus().deleteRow().run(),
+    isVisible: inTable,
+  },
+  {
+    label: "열 삭제",
+    icon: Columns3Icon,
+    run: (e) => e.chain().focus().deleteColumn().run(),
+    isVisible: inTable,
+  },
+  {
+    label: "표 삭제",
+    icon: Grid2x2XIcon,
+    run: (e) => e.chain().focus().deleteTable().run(),
+    isVisible: inTable,
+  },
 ];
 
 export function Toolbar({
@@ -162,6 +213,7 @@ export function Toolbar({
       ITEMS.map((item) => ({
         active: item.isActive?.(editor) ?? false,
         enabled: item.isEnabled?.(editor) ?? true,
+        visible: item.isVisible?.(editor) ?? true,
       })),
   });
 
@@ -171,22 +223,26 @@ export function Toolbar({
       aria-label="서식"
       className="flex flex-wrap gap-1 border-b p-1"
     >
-      {ITEMS.map((item, i) => (
-        <Button
-          key={item.label}
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={item.label}
-          aria-pressed={active[i].active}
-          disabled={!active[i].enabled}
-          title={item.label}
-          className={cn(active[i].active && "bg-accent text-accent-foreground")}
-          onClick={() => item.run(editor, { pickImage })}
-        >
-          <item.icon className="size-4" />
-        </Button>
-      ))}
+      {ITEMS.map((item, i) =>
+        !active[i].visible ? null : (
+          <Button
+            key={item.label}
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={item.label}
+            aria-pressed={active[i].active}
+            disabled={!active[i].enabled}
+            title={item.label}
+            className={cn(
+              active[i].active && "bg-accent text-accent-foreground",
+            )}
+            onClick={() => item.run(editor, { pickImage })}
+          >
+            <item.icon className="size-4" />
+          </Button>
+        ),
+      )}
     </div>
   );
 }

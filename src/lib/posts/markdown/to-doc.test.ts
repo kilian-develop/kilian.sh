@@ -76,14 +76,17 @@ describe("markdownToDoc", () => {
     expect(find(list, "bulletList")).toHaveLength(2);
   });
 
-  it("keeps a table as text and warns", () => {
-    const { content, warnings } = markdownToDoc(
-      "| a | b |\n|---|---|\n| 1 | 2 |",
+  it("turns a GFM table into a table with a header row", () => {
+    const { content, html, warnings } = markdownToDoc(
+      "| 구분 | Retry |\n|---|---|\n| **목표** | 일시적 오류 |",
     );
-    expect(warnings).toEqual(["표는 지원하지 않아 텍스트로 넣었습니다"]);
-    const text = JSON.stringify(content);
-    expect(text).toContain("a | b");
-    expect(text).toContain("1 | 2");
+    expect(warnings).toEqual([]);
+    const [table] = find(content, "table");
+    expect(find(table, "tableRow")).toHaveLength(2);
+    expect(find(table, "tableHeader")).toHaveLength(2);
+    expect(find(table, "tableCell")).toHaveLength(2);
+    expect(html).toContain("<th");
+    expect(JSON.stringify(table)).toContain('"bold"');
   });
 
   it("keeps raw HTML as text and warns", () => {
