@@ -56,6 +56,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
+      // Smooth scrolling is for in-page links (the table of contents); route changes jump.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${sourceSerif.variable} ${notoSerifKr.variable} ${notoSansKr.variable} ${plexMono.variable} h-full antialiased`}
     >

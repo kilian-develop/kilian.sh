@@ -3,6 +3,10 @@ import { getRecentComments } from "@/lib/comments/admin";
 import { formatDate } from "@/lib/format-date";
 import { DeleteCommentButton } from "./delete-comment-button";
 
+// Admin pages read the signed-in admin's data for every request, so there is nothing
+// to prefetch ahead of a click; navigations wait for the page instead of a skeleton.
+export const instant = false;
+
 export default async function AdminCommentsPage() {
   const comments = await getRecentComments();
   return (
