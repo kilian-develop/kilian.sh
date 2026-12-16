@@ -11,6 +11,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
+      className="-my-1.5 size-11"
       aria-label="테마 전환"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >

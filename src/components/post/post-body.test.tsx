@@ -50,4 +50,39 @@ describe("PostBody", () => {
     render(<PostBody html="<h2>하나</h2><h2>둘</h2>" />);
     expect(screen.queryByRole("navigation", { name: "목차" })).toBeNull();
   });
+
+  it("opens a clicked image full screen and closes it with the button or Escape", () => {
+    const { container } = render(
+      <PostBody
+        html={'<p>a</p><img src="https://x.test/d.png" alt="발행 흐름">'}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(container.querySelector(".post-body img")!);
+    const dialog = screen.getByRole("dialog", { name: "발행 흐름" });
+    expect(dialog.querySelector("img")?.getAttribute("src")).toBe(
+      "https://x.test/d.png",
+    );
+    expect(screen.getByRole("button", { name: "닫기" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(container.querySelector(".post-body img")!);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes the viewer when the backdrop is clicked but not the image", () => {
+    const { container } = render(
+      <PostBody html={'<img src="/d.png" alt="그림">'} />,
+    );
+    fireEvent.click(container.querySelector(".post-body img")!);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog.querySelector("img")!);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

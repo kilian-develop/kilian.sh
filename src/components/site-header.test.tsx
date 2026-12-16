@@ -18,4 +18,11 @@ describe("SiteHeader", () => {
     expect(href("소개")).toBe("/about");
     expect(href("로그인")).toBe("/login");
   });
+
+  it("gives each menu link a touch target of at least 44px", () => {
+    render(<SiteHeader />);
+    for (const name of ["글 목록", "검색", "소개"]) {
+      expect(screen.getByRole("link", { name }).className).toContain("py-2.5");
+    }
+  });
 });
