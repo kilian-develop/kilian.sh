@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountMenu } from "@/components/account/account-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SITE_NAME } from "@/lib/site";
+import { TOUCH_TARGET } from "@/lib/touch-target";
 
 const NAV = [
   { href: "/archive", label: "글 목록" },
@@ -18,7 +19,7 @@ export function SiteHeader() {
       </Link>
       <nav className="ml-auto flex items-center gap-5 text-base">
         {NAV.map((item) => (
-          <Link key={item.href} href={item.href}>
+          <Link key={item.href} href={item.href} className={TOUCH_TARGET}>
             {item.label}
           </Link>
         ))}

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { TOUCH_TARGET } from "@/lib/touch-target";
 import { useViewer } from "./use-viewer";
 
 /** Only signed-in readers see the dropdown, so its UI library loads only for them. */
@@ -21,7 +22,11 @@ export function AccountMenu() {
     const href = pathname.startsWith("/login")
       ? "/login"
       : `/login?next=${encodeURIComponent(pathname)}`;
-    return <Link href={href}>로그인</Link>;
+    return (
+      <Link href={href} className={TOUCH_TARGET}>
+        로그인
+      </Link>
+    );
   }
 
   return <AccountDropdown viewer={viewer} pathname={pathname} />;

@@ -232,9 +232,11 @@
 .post-body img {
   max-width: 100%;
   height: auto;
+  cursor: zoom-in;
 }
 /* Diagrams are drawn black on white; flip them so they sit on the dark page. Screenshots and charts live elsewhere and keep their colors. */
-.dark .post-body img[src*="/post-images/diagrams/"] {
+.dark .post-body img[src*="/post-images/diagrams/"],
+.dark .image-viewer img[src*="/post-images/diagrams/"] {
   filter: invert(0.92) hue-rotate(180deg);
 }
 .post-body hr {
