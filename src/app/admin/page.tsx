@@ -3,6 +3,10 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format-date";
 import { getAdminPostSummaries } from "@/lib/posts/preview";
 
+// Admin pages read the signed-in admin's data for every request, so there is nothing
+// to prefetch ahead of a click; navigations wait for the page instead of a skeleton.
+export const instant = false;
+
 export default async function AdminHomePage() {
   const posts = await getAdminPostSummaries();
   return (

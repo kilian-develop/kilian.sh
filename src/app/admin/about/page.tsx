@@ -4,6 +4,10 @@ import { AboutForm } from "./about-form";
 import { getAboutForEdit } from "./queries";
 import { SiteIntroForm } from "./site-intro-form";
 
+// Admin pages read the signed-in admin's data for every request, so there is nothing
+// to prefetch ahead of a click; navigations wait for the page instead of a skeleton.
+export const instant = false;
+
 export const metadata: Metadata = { title: "소개 수정" };
 
 export default async function EditAboutPage() {

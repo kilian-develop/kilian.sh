@@ -6,6 +6,10 @@ import { getPostForEdit } from "@/lib/posts/preview";
 import { PostForm } from "../../new/post-form";
 import { PostDangerZone } from "../../post-danger-zone";
 
+// Admin pages read the signed-in admin's data for every request, so there is nothing
+// to prefetch ahead of a click; navigations wait for the page instead of a skeleton.
+export const instant = false;
+
 export const metadata: Metadata = { title: "글 수정" };
 
 export default async function EditPostPage({

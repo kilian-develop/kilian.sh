@@ -110,7 +110,7 @@ export function RichEditor({
     return <div className="min-h-80 rounded-md border" aria-busy="true" />;
 
   return (
-    <div className="rounded-md border">
+    <div className="min-w-0 rounded-md border">
       <Toolbar
         editor={editor}
         pickImage={uploadImage ? () => fileInput.current?.click() : undefined}
