@@ -419,6 +419,9 @@
 }
 html {
   scroll-behavior: smooth;
+  /* Reserve the scrollbar's width on every page, so centred content
+     does not shift sideways between short and long pages */
+  scrollbar-gutter: stable;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
